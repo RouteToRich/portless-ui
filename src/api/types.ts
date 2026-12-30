@@ -448,6 +448,10 @@ export interface Deal {
   quantity_mt?: number | null;
   /** Buyer outreach funnel — every identified buyer, in contact order. */
   buyer_candidates?: BuyerCandidate[];
+  /** Written quotes of the prospect's suppliers. */
+  supplier_offers?: SupplierOffer[];
+  /** Each supplier's share when one order is filled by several. */
+  supplier_legs?: { leg_id: string; status: string }[];
   /** Where the pre-shipment inspection stands — kept by the backend
    *  (shared/orchestration/qc_status.py); null before the PO. */
   qc_status?: QcStatus | null;

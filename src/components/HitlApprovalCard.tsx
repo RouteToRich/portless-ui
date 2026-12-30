@@ -1,3 +1,5 @@
+import type { Combination } from "@/api/composition";
+import { CombinationView, OtherCombinations } from "@/components/deal/CombinationView";
 import { RetryActionButton, canRetry } from "@/components/deal/StepPanels";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -58,6 +60,7 @@ const DETAIL_ACTIONS = new Set([
   "RESOLVE_EXCEPTION",
   "SEND_INDICATIVE_OFFER",
   "CONFIRM_MATCH",
+  "CONFIRM_DEAL_COMPOSITION",
 ]);
 
 // What APPROVE actually runs for a RESOLVE_EXCEPTION playbook
@@ -79,6 +82,15 @@ const PLAYBOOK_EFFECT: Record<string, { label: string; effect: string; tone: "wa
 
 // Risk flags with a specific meaning get their own wording / colour.
 const FLAG_INFO: Record<string, { label: string; hint: string; tone: "warn" | "info" | "ok" | "bad" }> = {
+  money_related_composition: {
+    label: "chooses buyer and suppliers",
+    hint: "Decides who buys, who supplies and how much; always waits for a person",
+    tone: "info",
+  },
+  legs_1: { label: "1 supplier", hint: "One supplier fills the whole order", tone: "info" },
+  legs_2: { label: "2 suppliers", hint: "Two suppliers share the order", tone: "info" },
+  legs_3: { label: "3 suppliers", hint: "Three suppliers share the order", tone: "info" },
+  composition_leg: { label: "part of a shared order", hint: "One of several suppliers filling the same order", tone: "info" },
   premature_funds_claim: {
     label: "says money is in escrow",
     hint: "The draft says escrow money is already there; nothing is funded during a negotiation",
@@ -274,6 +286,14 @@ function PayloadDetails({ action, payload }: { action: string; payload: Record<s
     rows.push({ label: "Chance of closing", value: numv(pair.probability) != null ? `${Math.round(numv(pair.probability)! * 100)}%` : "—" });
     rows.push({ label: "Quantity", value: numv(pair.quantity_mt) != null ? `${numv(pair.quantity_mt)} MT` : "—" });
     rows.push({ label: "Effect", value: "APPROVE makes this buyer and supplier the deal and opens the negotiation; REJECT keeps the prospect open" });
+  }
+  if (action === "CONFIRM_DEAL_COMPOSITION" && payload.combination) {
+    const best = payload.combination as Combination;
+    rows.push({ label: "Order", value: <CombinationView combination={best} /> });
+    rows.push({ label: "Other options", value: <OtherCombinations best={best} single={(payload.best_single as Combination | null) ?? null}
+      alternatives={(payload.alternatives as Combination[] | undefined) ?? []} /> });
+    if (str(payload.decision_reason)) rows.push({ label: "Why now", value: str(payload.decision_reason) });
+    rows.push({ label: "Effect", value: "APPROVE sends each supplier a firm order request for its own share; the buyer's invoice follows when all have confirmed. REJECT keeps the prospect open and does not propose this mix again" });
   }
   if (action === "SEND_BUYER_OUTREACH") {
     const body = str(payload.body) ?? "";

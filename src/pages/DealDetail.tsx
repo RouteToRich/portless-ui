@@ -68,6 +68,7 @@ import { EmailThread } from "@/components/EmailThread";
 import { HitlApprovalCard } from "@/components/HitlApprovalCard";
 import { OutreachPanel } from "@/components/deal/OutreachPanel";
 import { SupplierRfqPanel } from "@/components/deal/SupplierRfqPanel";
+import { CompositionPanel } from "@/components/deal/CompositionPanel";
 import { MatchBoardPanel } from "@/components/deal/MatchBoardPanel";
 import { isProspect } from "@/lib/prospect";
 import { useAuth } from "@/lib/auth";
@@ -926,6 +927,7 @@ function OverviewTab({ dealId }: { dealId: string }) {
   const { data: deal } = useDeal(dealId);
   const { data: matchScore, isLoading: scoreLoading } = useMatchScore(dealId);
   const { data: fx } = useUsdInr();
+  const { user } = useAuth();
 
   if (!deal) return null;
 
@@ -1016,6 +1018,7 @@ function OverviewTab({ dealId }: { dealId: string }) {
           until one says yes; the negotiation waits for that reply. */}
       {/* Prospect stage: every buyer × supplier pair scored — the confirmed pair becomes the deal. */}
       {isProspect(deal) && <MatchBoardPanel deal={deal} />}
+      {user?.is_portless && <CompositionPanel deal={deal} />}
 
       <OutreachPanel deal={deal} />
 

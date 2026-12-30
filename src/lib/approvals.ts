@@ -14,7 +14,7 @@ export function isSuperseded(a: ResolvedLike): boolean {
   return a.status === "REJECTED" && a.resolved_by === SUPERSEDED_BY;
 }
 
-const MATCH_ACTIONS = new Set(["CONFIRM_MATCH", "SEND_INDICATIVE_OFFER"]);
+const MATCH_ACTIONS = new Set(["CONFIRM_MATCH", "SEND_INDICATIVE_OFFER", "CONFIRM_DEAL_COMPOSITION"]);
 
 /** "Closed — another pair was confirmed" for a superseded match proposal, else a generic closed text. */
 export function supersededText(a: ResolvedLike): string {
