@@ -42,6 +42,7 @@ import { HsCode } from "@/components/HsCode";
 import { SourcingStatusBadge, useOpportunitySourcing } from "@/components/SourcingStatusBadge";
 import { ValidationBadge } from "@/components/ValidationBadge";
 
+import { IncentiveUpside, ProfitInputsCard, RefreshPricesButton } from "@/components/ProfitInputs";
 import { PriceAlertsCard } from "@/components/backoffice/BackOfficeCards";
 import { AccuracyCard, FreightLanesCard } from "@/components/deal/RelayPanels";
 function pct(v: number | null | undefined): string {
@@ -57,7 +58,7 @@ function modeVariant(mode: string): "success" | "info" | "secondary" | "warning"
   }
 }
 
-const ROLE_ORDER = ["demand", "buyers", "sellers", "tariff", "enrichment", "screening"] as const;
+const ROLE_ORDER = ["demand", "buyers", "sellers", "tariff", "enrichment", "screening", "logistics"] as const;
 
 function SourceChips({ sources }: { sources: TradeSource[] }) {
   return (
@@ -553,6 +554,8 @@ const FLAG_INFO: Record<string, { label: string; tone: "warn" | "bad" | "good" |
   export_review: { label: "Export policy unconfirmed", tone: "warn", hint: "The HS code's export policy is not confirmed (restricted, state trading or never checked)" },
   market_news_avoid: { label: "News: avoid", tone: "bad", hint: "The market news check says avoid this trade now" },
   market_news_caution: { label: "News: caution", tone: "warn", hint: "The market news check says caution" },
+  freight_sensitive: { label: "Loss at index freight", tone: "bad", hint: "At today's public container index for the region the margin is gone: get a freight quote for the lane before quoting a buyer" },
+  india_extra_duty: { label: "Extra duty on India", tone: "warn", hint: "The market charges an additional duty on Indian goods; the buyer pays it on top of your CIF price" },
   stale_market_data: { label: "Old prices", tone: "warn", hint: "The Comtrade figures behind these prices are more than two years old" },
 };
 
@@ -583,12 +586,14 @@ export function FlagChips({ flags, skip = [] }: { flags?: string[]; skip?: strin
 const BUYER_BASIS: Record<string, string> = {
   buyer_quote: "a buyer's own price",
   price_book: "the PortLess price book",
+  india_exports: "India's export statistics, last 12 months",
   india_to_market: "what the market pays for India's goods (Comtrade)",
   market_average: "the market's all-origin average (Comtrade)",
 };
 const SUPPLIER_BASIS: Record<string, string> = {
   supplier_quote: "supplier prices",
   price_book: "the PortLess price book",
+  supplier_listings: "Indian sellers' asking prices",
   mandi: "Agmarknet mandi prices + export mark-up",
   india_export_average: "India's average export price (every grade)",
 };
@@ -679,7 +684,7 @@ export function ProfitPanel({ opp }: { opp: Opportunity }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8">
         <div>
           {row("Buyer price (CIF)", p.buyer_price_usd_per_mt != null ? `${fmtUsd0(p.buyer_price_usd_per_mt)}/MT` : "—",
-            p.buyer_price_basis ? `from ${BUYER_BASIS[p.buyer_price_basis] ?? p.buyer_price_basis}` : null)}
+            p.buyer_price_note ?? (p.buyer_price_basis ? `from ${BUYER_BASIS[p.buyer_price_basis] ?? p.buyer_price_basis}` : null))}
           {row("Supplier price (FOB India)", p.supplier_price_usd_per_mt != null ? `− ${fmtUsd0(p.supplier_price_usd_per_mt)}/MT` : "—",
             [p.supplier_price_note ?? (p.supplier_price_basis ? `from ${SUPPLIER_BASIS[p.supplier_price_basis] ?? p.supplier_price_basis}` : null),
              p.supplier_price_low_usd_per_mt != null && p.supplier_price_high_usd_per_mt != null
@@ -688,6 +693,10 @@ export function ProfitPanel({ opp }: { opp: Opportunity }) {
           {row("Freight, inspection, insurance, escrow fee",
             p.landed_cost_usd_per_mt != null && p.supplier_price_usd_per_mt != null
               ? `− ${fmtUsd0(p.landed_cost_usd_per_mt - p.supplier_price_usd_per_mt)}/MT` : "—", freightSub)}
+          {p.margin_at_freight_benchmark_usd_per_mt != null && row(
+            "Margin if freight costs the container index", `${fmtUsd0(p.margin_at_freight_benchmark_usd_per_mt)}/MT`,
+            `${fmtUsd0(p.freight_benchmark_usd_per_mt)}/MT: ${p.freight_benchmark_note ?? ""}`, false,
+            p.margin_at_freight_benchmark_usd_per_mt > 0 ? undefined : "#ff5d6c")}
           {row("Export incentives (RoDTEP + drawback)",
             p.incentive_usd_per_mt != null ? `+ ${fmtUsd0(p.incentive_usd_per_mt)}/MT` : "not counted",
             p.incentive_basis ?? "no confirmed rate for this HS code")}
@@ -708,6 +717,12 @@ export function ProfitPanel({ opp }: { opp: Opportunity }) {
           {p.annual_potential_usd != null && row("Profit potential per year", fmtUsd0(p.annual_potential_usd), p.annual_basis)}
         </div>
       </div>
+      <IncentiveUpside profit={p} hsCode={opp.hs_code} />
+      {opp.tariff_data?.note && (
+        <p className={cn("text-[11px] mt-1.5", opp.tariff_data.extra_duty_pct ? "text-[#f5a623]" : "text-muted-foreground")}>
+          {opp.tariff_data.note}
+        </p>
+      )}
       <NegotiationTargets profit={p} />
       {trend && (
         <p className={cn("text-[11px] mt-1.5", trend.direction === "rising" ? "text-[#2ec28a]" : trend.direction === "falling" ? "text-[#f5a623]" : "text-muted-foreground")}>
@@ -1155,6 +1170,7 @@ export function OpportunityRadar() {
           <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => refetch()}>
             <RefreshCw className="w-3.5 h-3.5" /> Refresh
           </Button>
+          <RefreshPricesButton />
           <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => setScanOpen(true)} disabled={scan.isPending}>
             {scan.isPending ? (
               <><RefreshCw className="w-3.5 h-3.5 animate-spin" /> Scanning…</>
@@ -1204,6 +1220,7 @@ export function OpportunityRadar() {
         </div>
       )}
 
+      <ProfitInputsCard />
       <PriceAlertsCard />
       <FreightLanesCard />
       <AccuracyCard />

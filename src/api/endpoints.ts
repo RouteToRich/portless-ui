@@ -49,6 +49,8 @@ import type {
   NegotiationSession,
   AuthUser,
   Opportunity,
+  ProfitInputsState,
+  ExportIncentive,
   ScanReport,
   ProspectSummary,
   CounterpartyProfile,
@@ -245,6 +247,13 @@ export const OpportunitiesApi = {
         timeout: 10 * 60 * 1000, // paid Apify runs (contact finder, screening)
       })
       .then((r) => r.data),
+  // The real prices behind the profit (export statistics, supplier asking prices, duties, incentives,
+  // freight index): a background job of a few minutes, so start it and read its state.
+  profitInputs: () => api.get<ProfitInputsState>("/trade-min/profit-inputs").then((r) => r.data),
+  refreshProfitInputs: () => api.post<ProfitInputsState>("/trade-min/profit-inputs/refresh").then((r) => r.data),
+  incentives: () => api.get<ExportIncentive[]>("/trade-min/incentives").then((r) => r.data),
+  putIncentive: ({ hs_code, confirmed_by: _by, ...body }: ExportIncentive) =>
+    api.put<ExportIncentive>(`/trade-min/incentives/${hs_code}`, body).then((r) => r.data),
   // A scan runs every product × market corridor with paid Apify runs — minutes,
   // not seconds — so it gets its own 15-minute limit instead of the 2-minute default.
   scan: (payload: {

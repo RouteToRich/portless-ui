@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { API_BASE_PATH, SESSION_EVENT, TOKEN_KEY } from "./client";
 import { isAutomationMode } from "@/lib/automationMode";
@@ -336,6 +336,48 @@ export function useRescoreOpportunity() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, view }: { id: string; view?: CounterpartyView }) => OpportunitiesApi.rescore(id, view),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["opportunities"] }),
+  });
+}
+
+/** The refresh of the real prices behind the profit; the radar reloads when it ends. */
+export function useProfitInputs() {
+  const qc = useQueryClient();
+  const wasRunning = useRef(false);
+  const query = useQuery({
+    queryKey: ["profit-inputs"],
+    queryFn: OpportunitiesApi.profitInputs,
+    refetchInterval: (q) => (q.state.data?.running ? 5000 : false),
+  });
+  const running = Boolean(query.data?.running);
+  useEffect(() => {
+    if (wasRunning.current && !running) qc.invalidateQueries({ queryKey: ["opportunities"] });
+    wasRunning.current = running;
+  }, [running, qc]);
+  return query;
+}
+
+export function useRefreshProfitInputs() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: OpportunitiesApi.refreshProfitInputs,
+    onSuccess: (state) => qc.setQueryData(["profit-inputs"], state),
+  });
+}
+
+/** Staff confirm that PortLess can claim the rates on file; the radar then counts them as income. */
+export function useConfirmIncentive() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (hsCode: string) => {
+      const digits = hsCode.replace(/\D/g, "");
+      const entries = await OpportunitiesApi.incentives();
+      const entry = entries
+        .filter((e) => digits.startsWith(e.hs_code))
+        .sort((a, b) => b.hs_code.length - a.hs_code.length)[0];
+      if (!entry) throw new Error(`No incentive rate on file for HS ${hsCode}`);
+      return OpportunitiesApi.putIncentive({ ...entry, eligible_confirmed: true });
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["opportunities"] }),
   });
 }

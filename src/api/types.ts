@@ -744,6 +744,10 @@ export interface TariffData {
   total_landed_cost_add_pct?: number | null;
   /** False when no tariff source answered: the 0 % duty is unconfirmed. */
   verified?: boolean;
+  /** Additional duty on Indian goods inside applied_duty_pct (US Section 301 …). */
+  extra_duty_pct?: number | null;
+  /** Where the duty comes from, in one sentence. */
+  note?: string | null;
   ntb_flags?: string[];
   rules_of_origin?: string | null;
 }
@@ -827,9 +831,10 @@ export interface OpportunityProfit {
   buyer_min_cif_usd_per_mt?: number | null;
   supplier_max_fob_usd_per_mt?: number | null;
   buyer_price_usd_per_mt?: number | null;
-  buyer_price_basis?: "buyer_quote" | "price_book" | "india_to_market" | "market_average" | null;
+  buyer_price_basis?: "buyer_quote" | "price_book" | "india_exports" | "india_to_market" | "market_average" | null;
+  buyer_price_note?: string | null;
   supplier_price_usd_per_mt?: number | null;
-  supplier_price_basis?: "supplier_quote" | "price_book" | "mandi" | "india_export_average" | null;
+  supplier_price_basis?: "supplier_quote" | "price_book" | "supplier_listings" | "mandi" | "india_export_average" | null;
   supplier_price_note?: string | null;
   landed_cost_usd_per_mt?: number | null;
   freight_usd_per_mt?: number | null;
@@ -850,6 +855,13 @@ export interface OpportunityProfit {
   range_basis?: string | null;
   incentive_usd_per_mt?: number | null;
   incentive_basis?: string | null;
+  /** What the rates on file would add once staff confirm eligibility; never part of the margin. */
+  incentive_potential_usd_per_mt?: number | null;
+  incentive_potential_basis?: string | null;
+  /** Freight at the public container index of the region: a stress test, not this lane's price. */
+  freight_benchmark_usd_per_mt?: number | null;
+  freight_benchmark_note?: string | null;
+  margin_at_freight_benchmark_usd_per_mt?: number | null;
   freight_basis?: string | null;
   container_type?: string;
   supplier_price_low_usd_per_mt?: number | null;
@@ -862,6 +874,36 @@ export interface OpportunityProfit {
   correction_factor?: number | null;
   correction_basis?: string | null;
   missing?: { what: string; how: string; action: string }[];
+}
+
+// GET /trade-min/profit-inputs — the running or last refresh of the real prices behind the profit.
+export interface ProfitInputsState {
+  running: boolean;
+  started_at?: string;
+  finished_at?: string;
+  by?: string;
+  error?: string | null;
+  steps?: Record<string, { status: "running" | "ok" | "fresh" | "failed"; detail: string }>;
+  opportunities?: number;
+  changed?: number;
+  runs?: number;
+  usd?: number;
+}
+
+// RoDTEP / RoSCTL / duty drawback of one HS code (GET / PUT /trade-min/incentives).
+export interface ExportIncentive {
+  hs_code: string;
+  rodtep_pct: number;
+  rodtep_cap_usd_per_mt?: number | null;
+  rodtep_valid_until?: string | null;
+  drawback_pct: number;
+  drawback_cap_usd_per_mt?: number | null;
+  rosctl_pct: number;
+  rosctl_cap_usd_per_mt?: number | null;
+  eligible_confirmed: boolean;
+  confirmed_by?: string | null;
+  source?: string | null;
+  note?: string | null;
 }
 
 // GET /trade-min/scan/report — what the last scan did per product × market.

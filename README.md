@@ -90,3 +90,12 @@ own organization's deals once a Portless admin assigns them one.
   this site's origin)
 
 The gateway must route `/api/portless` to the PortLess backend.
+
+## Refreshing the prices behind the profit
+
+On `/radar`, **Refresh prices** (staff) reads the real figures with the PortLess Apify actors and recalculates
+every open opportunity: what the market paid for Indian goods, what Indian sellers ask, duties, export incentives
+and the container index. It runs in the background for a minute or two; a card shows what each source gave. Sources
+read recently are skipped. In an expanded row, an incentive is shown as possible income until staff press
+**Confirm we can claim it**, and **Margin if freight costs the container index** shows what is left at today's
+index freight. A scan starts the same refresh by itself.
