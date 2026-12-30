@@ -70,6 +70,7 @@ import { OutreachPanel } from "@/components/deal/OutreachPanel";
 import { SupplierRfqPanel } from "@/components/deal/SupplierRfqPanel";
 import { CompositionPanel } from "@/components/deal/CompositionPanel";
 import { LimitsCard } from "@/components/deal/LimitsCard";
+import { PrivatePagesCard } from "@/components/deal/PrivatePagesCard";
 import { StandingOrderButton } from "@/components/deal/StandingOrders";
 import { MatchBoardPanel } from "@/components/deal/MatchBoardPanel";
 import { isProspect } from "@/lib/prospect";
@@ -1015,6 +1016,7 @@ function OverviewTab({ dealId }: { dealId: string }) {
       <ProfitBreakdown dealId={dealId} />
 
       {user?.is_portless && <LimitsCard deal={deal} />}
+      {user?.is_portless && <PrivatePagesCard dealId={dealId} />}
 
       <RadarEstimateCard deal={deal} />
 

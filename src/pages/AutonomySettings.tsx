@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAutonomyPolicy, useSaveAutonomyPolicy } from "@/api/hooks";
 import { LearningCard } from "@/components/LearningCard";
+import { TrustCard } from "@/components/TrustCard";
 import type { AutonomyActionPolicy, GateOverride, OnTimeout } from "@/api/endpoints";
 import type { AutonomyLevel } from "@/api/types";
 
@@ -285,6 +286,8 @@ export function AutonomySettings() {
 
       {/* Outcome feedback loop — evidence for loosening the prospect gates */}
       <LearningCard />
+
+      <TrustCard />
 
       {/* Level legend */}
       <Card>
