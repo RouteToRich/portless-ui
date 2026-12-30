@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AppLayout } from "./components/AppLayout";
+import { Today } from "./pages/Today";
 import { OpportunityRadar } from "./pages/OpportunityRadar";
 import { BuyersSuppliers } from "./pages/BuyersSuppliers";
 import { Prospects } from "./pages/Prospects";
@@ -63,6 +64,14 @@ export default function App() {
         >
           <Route index element={<DefaultRoute />} />
           <Route
+            path="/today"
+            element={
+              <RequirePortless>
+                <Today />
+              </RequirePortless>
+            }
+          />
+          <Route
             path="/radar"
             element={
               <RequirePortless>
@@ -96,7 +105,7 @@ export default function App() {
             }
           />
           <Route
-            path="/approvals"
+            path="/approvals/:approvalId?"
             element={
               <RequirePortless>
                 <ApprovalsInbox />

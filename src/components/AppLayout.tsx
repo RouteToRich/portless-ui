@@ -7,6 +7,7 @@ import {
   BookMarked,
   Building2,
   LayoutGrid,
+  ListChecks,
   LogOut,
   Menu,
   Moon,
@@ -37,6 +38,7 @@ import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const NAV = [
+  { to: "/today",        label: "Today",               icon: ListChecks },
   { to: "/radar",        label: "Opportunity Radar",  icon: Zap },
   { to: "/prospects",    label: "Prospects",           icon: Telescope },
   { to: "/counterparties", label: "Buyers & Suppliers", icon: Users },
@@ -62,6 +64,7 @@ const NON_PORTLESS_NAV = [
 ];
 
 const PAGE_TITLES: Record<string, string> = {
+  "/today":              "Today",
   "/radar":              "Opportunity Radar",
   "/prospects":          "Prospects",
   "/counterparties":     "Buyers & Suppliers",
@@ -109,7 +112,7 @@ export function AppLayout() {
         ? "Deal Board"
         : "Deals"
       : PAGE_TITLES[location.pathname] ??
-        (location.pathname.startsWith("/deals/") ? "Deal Detail" : "PortLess");
+        (location.pathname.startsWith("/deals/") ? "Deal Detail" : location.pathname.startsWith("/approvals/") ? "Approvals Inbox" : "PortLess");
 
   const closeSidebar = () => setSidebarOpen(false);
 

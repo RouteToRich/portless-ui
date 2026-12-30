@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Bell,
@@ -120,6 +120,16 @@ export function ApprovalsInbox() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"ALL" | "PENDING" | "RESOLVED">("ALL");
   const prevCountRef = useRef(0);
+  // A link to one approval (Today, Telegram) opens it once; after that the operator's own clicks count.
+  const { approvalId } = useParams();
+  const openedRef = useRef<string | null>(null);
+  useEffect(() => {
+    const wanted = approvalId && openedRef.current !== approvalId ? approvals?.find((a) => a.approval_id === approvalId) : undefined;
+    if (wanted) {
+      openedRef.current = wanted.approval_id;
+      setSelected(wanted);
+    }
+  }, [approvalId, approvals]);
 
   // Toast on new approval
   useEffect(() => {
