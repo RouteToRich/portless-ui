@@ -82,6 +82,9 @@ const PLAYBOOK_EFFECT: Record<string, { label: string; effect: string; tone: "wa
 
 // Risk flags with a specific meaning get their own wording / colour.
 const FLAG_INFO: Record<string, { label: string; hint: string; tone: "warn" | "info" | "ok" | "bad" }> = {
+  within_deal_limits: { label: "inside deal limits", hint: "Went ahead by itself because the deal has limits and this is inside them", tone: "ok" },
+  outside_deal_limits: { label: "outside deal limits", hint: "The deal has limits, and this step does not fit them", tone: "warn" },
+  standing_order: { label: "standing order", hint: "Opened by a standing order of a buyer who completed a deal before", tone: "info" },
   money_related_composition: {
     label: "chooses buyer and suppliers",
     hint: "Decides who buys, who supplies and how much; always waits for a person",
@@ -601,6 +604,10 @@ export function HitlApprovalCard({
             <PayloadDetails action={approval.action} payload={approval.callback_payload ?? {}} />
             {approval.deal_id && (
               <MoneyContext dealId={approval.deal_id} action={approval.action} payload={approval.callback_payload ?? {}} />
+            )}
+
+            {approval.limits_note && (
+              <p className="text-xs rounded-lg border border-border bg-secondary p-2.5" data-testid="limits-note">{approval.limits_note}</p>
             )}
 
             {/* Risk flags */}

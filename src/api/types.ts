@@ -1305,6 +1305,8 @@ export interface ApprovalRecord {
   /** How the action behind an approval went: RUNNING, DONE, FAILED or LOST (the server stopped before the end). */
   callback_state?: string | null;
   callback_error?: string | null;
+  /** Why the deal's own limits let it through, or why they did not. */
+  limits_note?: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -69,6 +69,8 @@ import { HitlApprovalCard } from "@/components/HitlApprovalCard";
 import { OutreachPanel } from "@/components/deal/OutreachPanel";
 import { SupplierRfqPanel } from "@/components/deal/SupplierRfqPanel";
 import { CompositionPanel } from "@/components/deal/CompositionPanel";
+import { LimitsCard } from "@/components/deal/LimitsCard";
+import { StandingOrderButton } from "@/components/deal/StandingOrders";
 import { MatchBoardPanel } from "@/components/deal/MatchBoardPanel";
 import { isProspect } from "@/lib/prospect";
 import { useAuth } from "@/lib/auth";
@@ -1011,6 +1013,8 @@ function OverviewTab({ dealId }: { dealId: string }) {
       </div>
 
       <ProfitBreakdown dealId={dealId} />
+
+      {user?.is_portless && <LimitsCard deal={deal} />}
 
       <RadarEstimateCard deal={deal} />
 
@@ -2645,7 +2649,8 @@ export function DealDetail() {
           <TabsContent value="logistics">
             <div className="space-y-4">
               {deal && <InspectionPlanCard deal={deal} />}
-              {user?.is_portless && deal?.status === "PAID" && <div><ReorderButton dealId={dealId} /></div>}
+              {user?.is_portless && deal?.status === "PAID" && (
+                <div className="flex gap-2"><ReorderButton dealId={dealId} /><StandingOrderButton dealId={dealId} quantityMt={deal.quantity_mt} /></div>)}
               {user?.is_portless && <SupplierPhonePanel dealId={dealId} />}
               {user?.is_portless && deal?.status === "QC_PASSED" && <div><ManualFreightButton dealId={dealId} /></div>}
               {user?.is_portless && <ExportCertificatesCard dealId={dealId} />}

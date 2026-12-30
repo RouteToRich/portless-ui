@@ -19,6 +19,7 @@ import { HsCode } from "@/components/HsCode";
 import { askReason } from "@/components/ReasonDialog";
 import { CleanupCard } from "@/components/backoffice/BackOfficeCards";
 import { ReordersDueCard } from "@/components/deal/RelayPanels";
+import { StandingOrdersCard } from "@/components/deal/StandingOrders";
 import { PrearrangedTradeButton } from "@/components/deal/ComplianceCards";
 const BUYER_ORDER = ["selected", "interested", "followed_up", "contacted", "pending", "no_reply", "declined"] as const;
 const BUYER_LABEL: Record<string, string> = {
@@ -414,6 +415,7 @@ export function Prospects() {
         })}
       </div>
 
+      <StandingOrdersCard />
       <ReordersDueCard />
       <CleanupCard />
 

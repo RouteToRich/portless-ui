@@ -119,7 +119,7 @@ export function ReasonDialogHost() {
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) close(null); }}>
-      <DialogContent data-testid="reason-dialog" onKeyDown={(e) => {
+      <DialogContent className="max-h-[92dvh] overflow-y-auto" data-testid="reason-dialog" onKeyDown={(e) => {
         if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) submit();
       }}>
         <DialogHeader>

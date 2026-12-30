@@ -16,6 +16,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { AuditLogCard, WatchersCard } from "@/components/backoffice/BackOfficeCards";
 import { RegistrationsCard } from "@/components/RegistrationsCard";
+import { ConnectionsCard } from "@/components/ConnectionsCard";
+import { TelegramCard } from "@/components/TelegramCard";
 import { DgftListCard } from "@/components/deal/ComplianceCards";
 import { FxReferenceCard, PlatformCostsCard } from "@/components/OpsCards";
 const CATEGORY_LABELS: Record<string, string> = {
@@ -500,6 +502,8 @@ export function SystemHealth() {
 
       {/* Production readiness — which stubs / fallbacks the pipeline runs on */}
       <ReadinessPanel />
+      <ConnectionsCard />
+      <TelegramCard />
       <RegistrationsCard />
       <DgftListCard />
       <FxReferenceCard />
