@@ -22,6 +22,7 @@ import { SupplierFormDialog } from "@/components/directory/ManualSupplierDialogs
 import { CounterpartiesApi } from "@/api/endpoints";
 import { FlagChips } from "@/pages/OpportunityRadar";
 
+import { SupplierDocuments } from "@/components/directory/SupplierDocuments";
 import { askReason } from "@/components/ReasonDialog";
 type Role = "buyer" | "supplier";
 
@@ -439,6 +440,9 @@ export function CompanyProfileSheet({ role, id, onClose }: { role: Role; id: str
 
             {role === "supplier" && user?.is_portless && (
               <SupplierPerformanceCard id={c.id} phone={c.phone} whatsapp={c.validation?.whatsapp} />
+            )}
+            {role === "supplier" && user?.is_portless && (
+              <SupplierDocuments id={c.id} documents={c.documents ?? []} verifiedAt={c.bank_verified_at} />
             )}
 
             {/* Next actions */}

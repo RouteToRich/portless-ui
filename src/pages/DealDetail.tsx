@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { EscrowStatusChip } from "@/components/EscrowStatusChip";
 import { FreightStatusChip } from "@/components/FreightStatusChip";
 import { showsEscrow } from "@/lib/escrow";
+import { BuyerSaidPanel, ManualFreightButton, NextStepCard, RecordPayoutButton } from "@/components/deal/StepPanels";
 import { ExtendPiButton } from "@/components/deal/ExtendPiButton";
 import {
   ArrowLeft,
@@ -2428,7 +2429,7 @@ function LedgerCard({ ledger }: { ledger: DealLedger }) {
   );
 }
 
-function PayoutsCard({ ledger }: { ledger: DealLedger }) {
+function PayoutsCard({ ledger, dealId, isStaff }: { ledger: DealLedger; dealId: string; isStaff: boolean }) {
   return (
     <Card>
       <CardHeader>
@@ -2479,6 +2480,9 @@ function PayoutsCard({ ledger }: { ledger: DealLedger }) {
                   <p className="text-[10px] text-muted-foreground mt-1">
                     {p.completed_at ? `completed ${timeAgo(p.completed_at)}` : `requested ${timeAgo(p.created_at)}`}
                   </p>
+                  {isStaff && p.status !== "COMPLETED" && (
+                    <RecordPayoutButton dealId={dealId} payoutId={p.payout_id} amount={p.amount} />
+                  )}
                 </div>
               </div>
             ))}
@@ -2524,7 +2528,7 @@ function PaymentsTab({ dealId }: { dealId: string }) {
       ) : ledger ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <LedgerCard ledger={ledger} />
-          <PayoutsCard ledger={ledger} />
+          <PayoutsCard ledger={ledger} dealId={dealId} isStaff={Boolean(isStaff)} />
         </div>
       ) : null}
 
@@ -2610,6 +2614,7 @@ export function DealDetail() {
           <DealPipeline status={deal.status} />
         </div>
       )}
+      {!isLoading && deal && user?.is_portless && <NextStepCard deal={deal} />}
 
       {/* Main tabs */}
       {!isLoading && deal && dealId && (
@@ -2628,13 +2633,18 @@ export function DealDetail() {
             <OverviewTab dealId={dealId} />
           </TabsContent>
           <TabsContent value="negotiation">
-            <NegotiationTab dealId={dealId} />
+            <div className="space-y-4">
+              {user?.is_portless && ["NEGOTIATING", "NEGOTIATION_AGREED", "PI_SENT", "PI_ACCEPTED", "ESCROW_PENDING", "IN_TRANSIT", "CLEARED"]
+                .includes(String(deal.status)) && <BuyerSaidPanel deal={deal} />}
+              <NegotiationTab dealId={dealId} />
+            </div>
           </TabsContent>
           <TabsContent value="logistics">
             <div className="space-y-4">
               {deal && <InspectionPlanCard deal={deal} />}
               {user?.is_portless && deal?.status === "PAID" && <div><ReorderButton dealId={dealId} /></div>}
               {user?.is_portless && <SupplierPhonePanel dealId={dealId} />}
+              {user?.is_portless && deal?.status === "QC_PASSED" && <div><ManualFreightButton dealId={dealId} /></div>}
               {user?.is_portless && <ExportCertificatesCard dealId={dealId} />}
               {user?.is_portless && <CustomsRealisationCard dealId={dealId} />}
               <DemurrageCard dealId={dealId} />

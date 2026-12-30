@@ -263,8 +263,8 @@ export const OpportunitiesApi = {
     product_names?: Record<string, string>;
   }) => api.post<Opportunity[]>("/trade-min/scan", payload, { timeout: 15 * 60 * 1000 }).then((r) => r.data),
   // Record the export policy of an HS code checked against ITC-HS Schedule 2 (staff).
-  confirmHsPolicy: (hs: string, status: "free" | "restricted" | "prohibited", note: string) =>
-    api.put(`/deals/compliance/hs-policy/${hs}`, { status, note }).then((r) => r.data),
+  confirmHsPolicy: (hs: string, status: HsPolicyStatus, note: string, licenceRef?: string) =>
+    api.put(`/deals/compliance/hs-policy/${hs}`, { status, note, licence_ref: licenceRef ?? null }).then((r) => r.data),
   // What the last scan did per product × market, with the reason a corridor was dropped.
   scanReport: () => api.get<ScanReport | null>("/trade-min/scan/report").then((r) => r.data),
   // The HS code picker: codes matching a code prefix or product words, with names.
@@ -511,6 +511,9 @@ export const ApprovalsApi = {
       .then((r) => r.data),
 };
 
+/** Export policy of an HS code; "licensed" needs the DGFT licence reference. */
+export type HsPolicyStatus = "free" | "restricted" | "licensed" | "prohibited";
+
 interface RawException {
   exception_id: string;
   deal_id: string;
@@ -520,6 +523,10 @@ interface RawException {
   summary?: string | null;
   root_cause?: string | null;
   raised_at?: string | null;
+  source_event?: string | null;
+  decision?: string | null;
+  approval_id?: string | null;
+  resolution_note?: string | null;
   remediation_steps?: { step: number; description: string; status?: string }[];
 }
 
@@ -535,6 +542,10 @@ function normalizeException(raw: RawException): DealException {
     summary: raw.summary ?? null,
     root_cause: raw.root_cause ?? null,
     raised_at: raw.raised_at ?? null,
+    source_event: raw.source_event ?? null,
+    decision: raw.decision ?? null,
+    approval_id: raw.approval_id ?? null,
+    resolution_note: raw.resolution_note ?? null,
     remediation_plan: (raw.remediation_steps ?? [])
       .sort((a, b) => a.step - b.step)
       .map((s) => (s.status && s.status !== "PENDING" ? `${s.description} (${s.status.toLowerCase()})` : s.description)),

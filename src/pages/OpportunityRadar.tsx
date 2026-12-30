@@ -1,3 +1,6 @@
+import { errorMessage } from "@/api/client";
+import type { HsPolicyStatus } from "@/api/endpoints";
+import { askReason } from "@/components/ReasonDialog";
 import { Fragment, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -799,16 +802,26 @@ export function ReadinessList({ opp }: { opp: Opportunity }) {
           size="sm" variant="outline" className="h-7 text-xs mt-2"
           disabled={confirm.isPending}
           onClick={async () => {
-            if (!window.confirm(`Confirm that HS ${opp.hs_code} is FREE to export under ITC-HS Schedule 2 (not prohibited, restricted or SCOMET)? This is recorded with your name.`)) return;
+            const r = await askReason({
+              title: `Export policy of HS ${opp.hs_code}`, confirm: "Record policy", reasonLabel: "Where you checked it", minReason: 3,
+              consequence: "Look the code up in DGFT's ITC-HS Schedule 2 and the SCOMET list first. Your answer is recorded with your name and used by every deal of this product.",
+              fields: [
+                { name: "status", label: "Policy", type: "select", required: true, options: [
+                  { value: "free", label: "Free to export" }, { value: "restricted", label: "Restricted (no licence yet)" },
+                  { value: "licensed", label: "Restricted, PortLess holds the licence" }, { value: "prohibited", label: "Prohibited" }] },
+                { name: "licence", label: "Licence number", hint: "Needed when PortLess holds the licence" },
+              ],
+            });
+            if (!r) return;
             try {
-              await confirm.mutateAsync({ hs: opp.hs_code, status: "free", note: `checked against ITC-HS Schedule 2 from the radar by ${user.email}` });
-              toast.success("Export policy recorded", { description: `HS ${opp.hs_code}: free to export` });
-            } catch {
-              toast.error("Could not record the export policy");
+              await confirm.mutateAsync({ hs: opp.hs_code, status: r.values.status as HsPolicyStatus, note: r.reason, licenceRef: r.values.licence || undefined });
+              toast.success("Export policy recorded");
+            } catch (e) {
+              toast.error("Could not record the export policy", { description: errorMessage(e) });
             }
           }}
         >
-          Confirm free to export
+          Record export policy
         </Button>
       )}
     </div>

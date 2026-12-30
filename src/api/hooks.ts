@@ -24,6 +24,7 @@ import {
   LearningApi,
   type AutonomyPolicyUpdate,
   type CounterpartyFilters,
+  type HsPolicyStatus,
 } from "./endpoints";
 import type {
   AcceptanceRequest,
@@ -458,8 +459,8 @@ export function useScanOpportunities() {
 export function useConfirmHsPolicy() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ hs, status, note }: { hs: string; status: "free" | "restricted" | "prohibited"; note: string }) =>
-      OpportunitiesApi.confirmHsPolicy(hs, status, note),
+    mutationFn: ({ hs, status, note, licenceRef }: { hs: string; status: HsPolicyStatus; note: string; licenceRef?: string }) =>
+      OpportunitiesApi.confirmHsPolicy(hs, status, note, licenceRef),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["opportunities"] }),
   });
 }

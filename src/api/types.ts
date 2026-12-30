@@ -972,7 +972,16 @@ export interface CompanyNote {
   done_by?: string | null;
 }
 
+export interface SupplierDocumentRecord {
+  doc_id: string;
+  kind: string;
+  filename: string;
+  valid_until?: string | null;
+}
+
 export interface Counterparty {
+  documents?: SupplierDocumentRecord[];
+  bank_verified_at?: string | null;
   id: string;
   role: "buyer" | "supplier";
   name: string;
@@ -1289,6 +1298,9 @@ export interface ApprovalRecord {
   required_approvals?: number;
   approvals?: ApprovalSignature[];
   approvals_remaining?: number;
+  /** How the action behind an approval went: RUNNING, DONE, FAILED or LOST (the server stopped before the end). */
+  callback_state?: string | null;
+  callback_error?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -1302,6 +1314,10 @@ export interface DealException {
   summary?: string | null;
   root_cause?: string | null;
   raised_at?: string | null;
+  source_event?: string | null;
+  decision?: string | null;
+  approval_id?: string | null;
+  resolution_note?: string | null;
   remediation_plan: string[];
 }
 
@@ -1822,6 +1838,7 @@ export interface LoadingRecord {
   goods_description?: string | null;
   inspector_ref?: string | null;
   photos: string[];
+  container_surveys?: ContainerSurvey[];
   source: string;
   recorded_at: string;
 }
@@ -1879,5 +1896,14 @@ export interface LoadingRecordRequest {
   goods_description?: string | null;
   inspector_ref?: string | null;
   photos?: string[];
+  container_surveys?: ContainerSurvey[];
   source?: string;
+}
+
+/** Empty-container survey of one box before stuffing. */
+export interface ContainerSurvey {
+  container: string;
+  status: "passed" | "rejected";
+  surveyor?: string;
+  defects?: string;
 }

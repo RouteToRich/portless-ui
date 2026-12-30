@@ -3,6 +3,9 @@ import { toast } from "sonner";
 import { Scale, RefreshCw, Container, ShieldAlert, ShieldCheck, Lock } from "lucide-react";
 import { cn, fmtDateTime } from "@/lib/utils";
 import { useComplianceActions, useDealCompliance } from "@/api/hooks";
+import { errorMessage } from "@/api/client";
+import { RelaysApi, useRelayRefresh } from "@/api/relays";
+import { askReason } from "@/components/ReasonDialog";
 import type { ComplianceCheck, ComplianceFinding, Deal } from "@/api/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -78,6 +81,9 @@ export function CompliancePanel({ deal }: { deal: Deal }) {
   const [hs, setHs] = useState(deal.hs_code ?? "");
   const [ref, setRef] = useState("");
   const [photos, setPhotos] = useState("");
+  const [surveyor, setSurveyor] = useState("");
+  const [rejected, setRejected] = useState("");
+  const refresh = useRelayRefresh(deal.deal_id);
 
   const holds = data?.holds ?? [];
   const loading = data?.loading;
@@ -93,6 +99,40 @@ export function CompliancePanel({ deal }: { deal: Deal }) {
     }
   }
 
+  function openLoading() {
+    // Recording again replaces the record: start from what is already there.
+    if (loading) {
+      setContainers(loading.container_numbers.join(", "));
+      setSeals(loading.seal_numbers.join(", "));
+      setQty(loading.loaded_quantity_mt != null ? String(loading.loaded_quantity_mt) : "");
+      if (loading.hs_code) setHs(loading.hs_code);
+      setRef(loading.inspector_ref ?? "");
+      setPhotos(loading.photos.join(" "));
+      const surveys = loading.container_surveys ?? [];
+      setSurveyor(surveys.find((s) => s.surveyor)?.surveyor ?? "");
+      setRejected(surveys.filter((s) => s.status === "rejected").map((s) => s.container).join(", "));
+    }
+    setOpen(true);
+  }
+
+  async function clearSeal() {
+    const r = await askReason({
+      title: "Clear the seal mismatch",
+      consequence: "Only when the seal on the bill of lading was checked and the difference is explained, for example customs "
+        + "opened and re-sealed the box. Money and shipping steps stop being blocked by it.",
+      reasonLabel: "What was checked and why this is a false alarm", minReason: 10, confirm: "Clear hold", tone: "warning",
+      fields: [{ name: "evidence", label: "Evidence (link or reference)" }],
+    });
+    if (!r) return;
+    try {
+      await RelaysApi.clearHold(deal.deal_id, "seal_mismatch", r.reason, r.values.evidence || undefined);
+      toast.success("Seal hold cleared");
+      refresh();
+    } catch (e) {
+      toast.error("Not cleared", { description: errorMessage(e) });
+    }
+  }
+
   async function submitLoading() {
     const c = splitList(containers);
     const s = splitList(seals);
@@ -100,8 +140,13 @@ export function CompliancePanel({ deal }: { deal: Deal }) {
       toast.error("Container and seal numbers are both required");
       return;
     }
+    const bad = splitList(rejected).map((x) => x.toUpperCase());
     try {
       await recordLoading.mutateAsync({
+        container_surveys: surveyor.trim() || bad.length
+          ? c.map((x) => ({ container: x.toUpperCase(), status: bad.includes(x.toUpperCase()) ? "rejected" as const : "passed" as const,
+            surveyor: surveyor.trim() || undefined }))
+          : [],
         container_numbers: c,
         seal_numbers: s,
         loaded_quantity_mt: qty ? Number(qty) : null,
@@ -133,7 +178,7 @@ export function CompliancePanel({ deal }: { deal: Deal }) {
             )}
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" onClick={() => setOpen(true)}>
+            <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" onClick={openLoading}>
               <Container className="w-3.5 h-3.5" /> Record loading + seal
             </Button>
             <Button variant="ghost" size="sm" className="h-7 text-xs gap-1.5" onClick={runCheck} disabled={recheck.isPending}>
@@ -148,6 +193,11 @@ export function CompliancePanel({ deal }: { deal: Deal }) {
             Every PO, freight, customs, tranche and payout gate on this deal waits for a person while these are open:{" "}
             <span className="font-mono">{holds.join(", ")}</span>. Approving such a gate accepts its review flags.
           </p>
+        )}
+        {holds.includes("seal_mismatch") && (
+          <Button variant="outline" size="sm" className="h-7 text-xs" onClick={clearSeal} data-testid="clear-seal">
+            Seal difference checked, clear the hold
+          </Button>
         )}
         {awaitingSeal && (
           <p className="text-xs text-[#f5a524] flex items-start gap-1.5">
@@ -204,6 +254,19 @@ export function CompliancePanel({ deal }: { deal: Deal }) {
               <Label className="text-[11px]">Inspector report ref</Label>
               <Input value={ref} onChange={(e) => setRef(e.target.value)} className="h-8 text-xs" />
             </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <Label className="text-[11px]" htmlFor="surveyor">Empty containers surveyed by</Label>
+                <Input id="surveyor" value={surveyor} onChange={(e) => setSurveyor(e.target.value)} placeholder="Surveyor or inspector" className="h-8 text-xs" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px]" htmlFor="rejected-boxes">Containers rejected (if any)</Label>
+                <Input id="rejected-boxes" value={rejected} onChange={(e) => setRejected(e.target.value)} className="h-8 text-xs font-mono" />
+              </div>
+            </div>
+            <p className="text-[10px] text-muted-foreground">
+              Freight waits until every container passed the survey: valid CSC plate, no holes, dry, clean and odour-free, doors and gaskets intact.
+            </p>
             <div className="space-y-1">
               <Label className="text-[11px]">Photo links (stuffing / seal)</Label>
               <Input value={photos} onChange={(e) => setPhotos(e.target.value)} placeholder="https://…" className="h-8 text-xs" />

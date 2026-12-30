@@ -1,3 +1,4 @@
+import { RetryActionButton, canRetry } from "@/components/deal/StepPanels";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -631,6 +632,8 @@ export function HitlApprovalCard({
                 </div>
               </div>
             )}
+
+            {canRetry(approval) && <RetryActionButton approval={approval} onDone={onResolved} />}
 
             {/* Approve / Reject actions */}
             {isPending && (

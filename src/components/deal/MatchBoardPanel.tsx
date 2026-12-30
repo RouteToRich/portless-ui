@@ -58,7 +58,8 @@ function PriceCell({ value, basis, incoterm }: { value?: number | null; basis: s
 function PairRow({ pair, dealId, minP }: { pair: PairScore; dealId: string; minP: number }) {
   const { offer, confirm } = useMatchActions(dealId);
   const canOffer = pair.feasible && !pair.firm && pair.supplier_price.basis === "quoted";
-  const canConfirm = pair.blockers.length === 0 && pair.buyer_price.value != null && pair.supplier_price.value != null;
+  // The backend proposes a match only on a written quote and a price the buyer gave.
+  const canConfirm = pair.firm && pair.blockers.length === 0 && pair.buyer_price.value != null && pair.supplier_price.value != null;
   const pct = Math.round(pair.probability * 100);
 
   async function run(kind: "offer" | "confirm") {

@@ -4,6 +4,7 @@
  * audit log on the backend. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
+import type { ApprovalRecord } from "./types";
 
 export type QcProviderStatus = "REQUESTED" | "CONFIRMED" | "INSPECTED" | "REPORT_ISSUED" | "CANCELLED";
 
@@ -79,7 +80,36 @@ export interface RealisationRow { shipping_bill_number: string | null; shipping_
   invoice_value: number; realised: number; outstanding: number; deadline: string | null; days_left: number | null;
   status: string; filed_by: string; deal_id?: string }
 
+export interface ResumeResult { status_before: string; status: string; waiting_for: string[]; detail: string;
+  failed_actions: { approval_id: string; action: string; error: string | null }[] }
+export interface Registration { kind: string; number: string; expires_on: string | null }
+
 export const RelaysApi = {
+  resume: (dealId: string) => api.post<ResumeResult>(`/deals/${dealId}/resume`, {}).then((r) => r.data),
+  retryApproval: (approvalId: string) =>
+    api.post<ApprovalRecord>(`/hitl-approval/approvals/${approvalId}/retry`, {}).then((r) => r.data),
+  acceptPi: (piId: string, acceptedBy: string, notes: string) =>
+    api.post(`/dealmaker/pi/${piId}/accept`, { accepted_by: acceptedBy, notes }).then((r) => r.data),
+  pasteEmail: (body: { from_address: string; subject: string; body_text: string; party: string; negotiation_id?: string }) =>
+    api.post("/email-processor/inbound/manual", body).then((r) => r.data),
+  escrowProvider: (dealId: string, provider: string, reason: string) =>
+    api.put(`/deals/${dealId}/escrow-provider`, { provider, reason }).then((r) => r.data),
+  buyerPermit: (dealId: string, body: { name: string; number: string; valid_until?: string }) =>
+    api.put(`/deals/${dealId}/buyer-permits`, body).then((r) => r.data),
+  manualFreight: (dealId: string, body: { carrier: string; booking_reference: string; vessel?: string; voyage?: string;
+    etd?: string; eta?: string; bill_of_lading?: string; container_numbers: string[]; cost_usd?: number; evidence: string }) =>
+    api.post(`/shield-link/deals/${dealId}/freight/manual`, body).then((r) => r.data),
+  recordPayout: (payoutId: string, body: { outcome: string; reference: string; reason: string }) =>
+    api.post(`/escrow-guard/payouts/${payoutId}/record`, body).then((r) => r.data),
+  clearHold: (dealId: string, code: string, reason: string, evidenceRef?: string) =>
+    api.post(`/deals/${dealId}/compliance/holds/${code}/clear`, { reason, evidence_ref: evidenceRef }).then((r) => r.data),
+  registrations: () => api.get<{ held: Record<string, Registration>; kinds: string[] }>("/deals/compliance/registrations").then((r) => r.data),
+  putRegistration: (kind: string, number: string, expiresOn?: string) =>
+    api.put(`/deals/compliance/registrations/${kind}`, { number, expires_on: expiresOn ?? null }).then((r) => r.data),
+  supplierDocument: (id: string, body: { kind: string; filename: string; content_b64: string; mime_type: string }) =>
+    api.post(`/trade-min/suppliers/${encodeURIComponent(id)}/documents`, body).then((r) => r.data),
+  bankVerified: (id: string, docId: string, note: string) =>
+    api.post(`/trade-min/suppliers/${encodeURIComponent(id)}/bank-verified`, { doc_id: docId, note }).then((r) => r.data),
   confirmOrder: (dealId: string, reason: string) =>
     api.post(`/deals/${dealId}/supplier-commitment/confirm`, { reason }).then((r) => r.data),
   nextSupplier: (dealId: string, reason: string) =>
@@ -145,7 +175,7 @@ export function useRelayRefresh(dealId: string) {
   const qc = useQueryClient();
   return () => {
     for (const key of ["deal", "supplier-commitment", "qc-records", "escrow-hold", "escrow-ledger", "approvals",
-      "packing", "cost-sheet", "deal-timeline", "export-certificates", "realisation"]) {
+      "packing", "cost-sheet", "deal-timeline", "deal-compliance", "dealmaker-documents", "shipment", "export-certificates", "realisation"]) {
       qc.invalidateQueries({ queryKey: [key, dealId] });
     }
     qc.invalidateQueries({ queryKey: ["approvals"] });

@@ -96,6 +96,22 @@ function ExceptionDetail({ exceptionId }: { exceptionId: string }) {
         </div>
       )}
 
+      {(data.summary || data.root_cause || data.source_event || data.resolution_note) && (
+        <div className="space-y-1.5 text-sm" data-testid="exception-facts">
+          {data.summary && <p>{data.summary}</p>}
+          {data.root_cause && <p className="text-muted-foreground">Cause: {data.root_cause}</p>}
+          {data.source_event && <p className="text-xs text-muted-foreground">Where: <span className="font-mono">{data.source_event}</span></p>}
+          {data.resolution_note && <p className="text-xs text-muted-foreground">Outcome: {data.resolution_note}</p>}
+        </div>
+      )}
+
+      <div className="flex gap-2">
+        {data.approval_id && data.status === "ESCALATED" && (
+          <Button size="sm" className="h-8 text-xs" asChild><Link to="/approvals">Decide in Approvals</Link></Button>
+        )}
+        <Button size="sm" variant="outline" className="h-8 text-xs" asChild><Link to={`/deals/${data.deal_id}`}>Open the deal and continue it</Link></Button>
+      </div>
+
       {/* Remediation plan */}
       <Card>
         <CardHeader>
