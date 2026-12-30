@@ -38,6 +38,14 @@ primitives. Types, endpoints and hooks live in `src/api/`; pages in `src/pages/`
 Live updates: the Approvals Inbox subscribes to `GET /hitl-approval/stream` (SSE) with the
 token as a query parameter.
 
+## Checking the margin before outreach
+
+On `/radar`, select **Clears floor before incentives** to keep opportunities whose buyer
+price covers the configured floor without incentives or historical corrections. Rows
+without enough price data drop out. Expand a priced row to see **Negotiation targets**.
+The minimum CIF buyer price assumes the current supplier price. The maximum FOB supplier
+price assumes the current buyer price. Each is an independent estimate for the displayed lot.
+
 ## Sign-in and routing
 
 Every request is same-origin; the rewrite layer forwards it (`vercel.json` deployed,

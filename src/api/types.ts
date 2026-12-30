@@ -824,6 +824,8 @@ export interface ReadinessCheck {
 }
 
 export interface OpportunityProfit {
+  buyer_min_cif_usd_per_mt?: number | null;
+  supplier_max_fob_usd_per_mt?: number | null;
   buyer_price_usd_per_mt?: number | null;
   buyer_price_basis?: "buyer_quote" | "price_book" | "india_to_market" | "market_average" | null;
   supplier_price_usd_per_mt?: number | null;

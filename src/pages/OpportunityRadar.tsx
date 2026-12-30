@@ -29,7 +29,7 @@ import {
   setCounterpartyView,
   type CounterpartyView,
 } from "@/api/hooks";
-import type { Opportunity, OpportunityRescore, PairMatch, ReadinessCheck, TradeSource } from "@/api/types";
+import type { Opportunity, OpportunityProfit, OpportunityRescore, PairMatch, ReadinessCheck, TradeSource } from "@/api/types";
 import { useAuth } from "@/lib/auth";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -611,6 +611,47 @@ function priceTag(estimated: boolean) {
 
 // ── Detail panels ───────────────────────────────────────────────────────────
 
+export function clearsBaseFloor(p?: OpportunityProfit | null) {
+  return p?.buyer_min_cif_usd_per_mt != null && p.buyer_price_usd_per_mt != null
+    && p.buyer_price_usd_per_mt >= p.buyer_min_cif_usd_per_mt;
+}
+
+function NegotiationTargets({ profit: p }: { profit: OpportunityProfit }) {
+  const { buyer_min_cif_usd_per_mt: min, supplier_max_fob_usd_per_mt: max,
+    buyer_price_usd_per_mt: buyer, supplier_price_usd_per_mt: supplier } = p;
+  if (min == null || buyer == null || supplier == null || p.margin_floor_pct == null) return null;
+  const clears = clearsBaseFloor(p);
+  return (
+    <section className="mt-2 rounded-md border border-border bg-background/50 p-3 text-xs" data-testid="negotiation-targets">
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <h4 className="font-semibold">Negotiation targets for {p.margin_floor_pct}% margin</h4>
+        <span className={clears ? "text-[#2ec28a]" : "text-[#f5a623]"}>
+          {clears ? "Prices clear the floor" : "Price change needed"}
+        </span>
+      </div>
+      <div className="my-2 grid gap-2 sm:grid-cols-2">
+        <div>
+          <p className="text-muted-foreground">Minimum buyer price (CIF)</p>
+          <strong className="tabular-nums">{fmtUSD(min)}/MT</strong>
+          {!clears && <p>Raise buyer price by {fmtUSD(min - buyer)}/MT</p>}
+        </div>
+        <div>
+          <p className="text-muted-foreground">Maximum supplier price (FOB India)</p>
+          {max == null ? <p>Current buyer price leaves no room for supply costs.</p> : (
+            <>
+              <strong className="tabular-nums">{fmtUSD(max)}/MT</strong>
+              {supplier > max && <p>Cut supplier price by {fmtUSD(supplier - max)}/MT</p>}
+            </>
+          )}
+        </div>
+      </div>
+      <p className="text-[11px] text-muted-foreground">
+        Each target assumes the other price stays fixed. Estimates exclude incentives and historical adjustments.
+      </p>
+    </section>
+  );
+}
+
 /** From buyer price to expected profit, line by line, each with its basis. */
 export function ProfitPanel({ opp }: { opp: Opportunity }) {
   const p = opp.profit;
@@ -667,6 +708,7 @@ export function ProfitPanel({ opp }: { opp: Opportunity }) {
           {p.annual_potential_usd != null && row("Profit potential per year", fmtUsd0(p.annual_potential_usd), p.annual_basis)}
         </div>
       </div>
+      <NegotiationTargets profit={p} />
       {trend && (
         <p className={cn("text-[11px] mt-1.5", trend.direction === "rising" ? "text-[#2ec28a]" : trend.direction === "falling" ? "text-[#f5a623]" : "text-muted-foreground")}>
           Mandi price {trend.direction} {trend.change_pct > 0 ? "+" : ""}{trend.change_pct}% over {trend.days} days — {trend.advice}
@@ -995,6 +1037,7 @@ export function OpportunityRadar() {
   const [fProduct, setFProduct] = useState("");
   const [fMarket, setFMarket] = useState("");
   const [fMinMargin, setFMinMargin] = useState("");
+  const [fFloor, setFFloor] = useState(false);
   const [fViable, setFViable] = useState(false);
   const [fHideRunning, setFHideRunning] = useState(false);
 
@@ -1007,6 +1050,7 @@ export function OpportunityRadar() {
     .filter((o) => !fProduct || o.hs_code === fProduct)
     .filter((o) => !fMarket || o.market === fMarket)
     .filter((o) => minMargin == null || Number.isNaN(minMargin) || (o.profit?.margin_pct ?? Number.NEGATIVE_INFINITY) >= minMargin)
+    .filter((o) => !fFloor || clearsBaseFloor(o.profit))
     .filter((o) => !fViable || o.tariff_viable !== false)
     .filter((o) => !fHideRunning || (o.corridor_deals ?? []).length === 0)
     .sort((a, b) => (sortBy === "market" ? a.market.localeCompare(b.market) : sortValue(b, sortBy) - sortValue(a, sortBy)));
@@ -1199,6 +1243,9 @@ export function OpportunityRadar() {
           {marketOptions.map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
         <Input className="h-7 w-32 text-xs" type="number" placeholder="Min margin %" value={fMinMargin} onChange={(e) => setFMinMargin(e.target.value)} />
+        <label className="flex items-center gap-1 cursor-pointer text-muted-foreground" title="Compare the buyer price with the minimum CIF price before incentives and historical adjustments">
+          <input type="checkbox" checked={fFloor} onChange={(e) => setFFloor(e.target.checked)} /> Clears floor before incentives
+        </label>
         <label className="flex items-center gap-1 cursor-pointer text-muted-foreground">
           <input type="checkbox" checked={fViable} onChange={(e) => setFViable(e.target.checked)} /> Tariff viable
         </label>
