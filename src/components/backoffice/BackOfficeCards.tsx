@@ -131,12 +131,13 @@ export function WatchersCard() {
         ) : (
           <div className="grid gap-1.5 sm:grid-cols-2">
             {rows.map((w) => (
-              <div key={w.name} className={cn("flex items-center justify-between rounded-md border px-2 py-1.5 text-xs",
+              <div key={w.name} className={cn("flex flex-wrap items-center justify-between gap-x-2 rounded-md border px-2 py-1.5 text-xs",
                 w.stale ? "border-[#ff5d6c]/40 bg-[#ff5d6c]/5" : "border-border")}>
                 <span className="font-medium">{w.name.replace(/_/g, " ")}</span>
                 <span className={cn("tabular-nums", w.stale ? "text-[#ff5d6c]" : "text-muted-foreground")}>
-                  {w.stale ? "stale · " : ""}{ageText(w.last_beat_at ? w.age_seconds : null)}
+                  {w.problem ? "failed · last good " : w.stale ? "stale · " : ""}{ageText(w.last_beat_at ? w.age_seconds : null)}
                 </span>
+                {w.problem && <span className="w-full text-[#ff5d6c]">{w.problem}</span>}
               </div>
             ))}
           </div>

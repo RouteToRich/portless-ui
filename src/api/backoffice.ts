@@ -19,6 +19,8 @@ export interface WatcherRow {
   name: string;
   last_beat_at: string | null;
   age_seconds: number;
+  /** Why it could not do its work; null when the last run was good. */
+  problem?: string | null;
   interval_seconds: number;
   holder: string | null;
   stale: boolean;
