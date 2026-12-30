@@ -29,6 +29,7 @@ import { useApprovals, useGatewayHealth } from "@/api/hooks";
 import { KillSwitch } from "@/components/KillSwitch";
 import { AutomationToggle } from "@/components/AutomationToggle";
 import { AUTOMATION_AVAILABLE, useAutomationMode } from "@/lib/automationMode";
+import { useWakeWatchers } from "@/lib/wakeWatchers";
 import { FlaskConical } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -97,6 +98,7 @@ export function AppLayout() {
   const pendingCount = approvals?.length ?? 0;
   const isOnline = !healthError && health?.status === "ok";
   const automationOn = useAutomationMode();
+  useWakeWatchers(Boolean(user?.is_portless) && !automationOn);
   const navItems = user?.is_portless
     ? [...NAV, ...PORTLESS_NAV, ...(automationOn ? [{ to: "/automation", label: "Automation", icon: FlaskConical }] : [])]
     : NON_PORTLESS_NAV;
