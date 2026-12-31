@@ -39,9 +39,6 @@ type Role = "buyer" | "supplier";
 
 const SOURCE_LABEL: Record<string, string> = {
   apify_company_search: "Web search",
-  apify_us_importers: "US customs",
-  apify_alibaba_rfq: "Alibaba RFQ",
-  apify_india_suppliers: "Supplier actor",
   alibaba_rfq: "Alibaba API",
   eu_ted: "EU tender",
   indiamart: "IndiaMART",

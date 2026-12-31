@@ -194,9 +194,8 @@ export function Catalogue() {
             <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
             <span>
               With at least one active line, <code>POST /trade-min/scan</code> without explicit codes
-              scans <b>each line × its own markets</b>; the Alibaba RFQ, US importer and India supplier
-              actors receive the line's <b>products</b> words and <b>seller profile</b>; outreach e-mails
-              name the product by its <b>name</b>. Empty catalogue → the built-in defaults below apply.
+              scans <b>each line × its own markets</b>; the searches and the outreach
+              e-mails use the line's <b>name</b>. Empty catalogue → the built-in defaults below apply.
             </span>
           </p>
           {data && (
@@ -277,7 +276,7 @@ export function Catalogue() {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Products (bill-of-lading / RFQ words, comma-separated)</p>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Products (trade words, comma-separated; supplier sites are checked against them)</p>
                     <Input value={r.products} onChange={(e) => update(r.key, { products: e.target.value })} placeholder="black pepper, piper nigrum, pepper whole" className="h-8 text-xs" />
                   </div>
                   <div className="space-y-1">
@@ -287,7 +286,7 @@ export function Catalogue() {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Seller profile (what the Alibaba RFQ actor tells buyers)</p>
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Seller profile (typical seller, kept as background knowledge)</p>
                     <Textarea value={r.seller_profile} onChange={(e) => update(r.key, { seller_profile: e.target.value })} className="min-h-[52px] text-xs" placeholder="Indian merchant exporter: verified Kerala / Karnataka growers, SGS/QIMA pre-shipment inspection, neutral escrow, FOB/CIF, 20–40 MT lots." />
                   </div>
                   <div className="space-y-1">
