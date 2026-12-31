@@ -1,12 +1,12 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { FileCheck2, FileWarning, Landmark, ListChecks, ShieldAlert } from "lucide-react";
+import { Anchor, FileCheck2, FileWarning, Landmark, ListChecks, ShieldAlert } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn, fmtUSD } from "@/lib/utils";
 import { errorMessage } from "@/api/client";
 import {
-  RelaysApi, useDgftStatus, useExportCertificates, useRealisation, useRealisationOpen, useRelayRefresh,
+  RelaysApi, useBillOfLading, useDgftStatus, useExportCertificates, useIndiaLists, useRealisation, useRealisationOpen, useRelayRefresh,
 } from "@/api/relays";
 import { askReason } from "@/components/ReasonDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +31,27 @@ export function DgftListCard() {
       toast.error("List not loaded", { description: errorMessage(e) });
     }
   }
+  async function lookup() {
+    const r = await askReason({
+      title: "Record one company's DGFT status",
+      consequence: "Open dgft.gov.in, choose View Any IEC, type the exporter code and read its denied status. The answer counts for "
+        + "30 days; a denied company is blocked in every deal.",
+      reasonLabel: false, confirm: "Record",
+      fields: [
+        { name: "iec", label: "Exporter code (IEC)", required: true, upper: true },
+        { name: "denied", label: "DGFT says", type: "select", initial: "no",
+          options: [{ value: "no", label: "not on the denied list" }, { value: "yes", label: "denied" }] },
+        { name: "note", label: "Note, for example the order number" },
+      ],
+    });
+    if (!r) return;
+    try {
+      await RelaysApi.dgftLookup(r.values.iec, r.values.denied === "yes", r.values.note);
+      toast.success("Recorded");
+    } catch (e) {
+      toast.error("Not recorded", { description: errorMessage(e) });
+    }
+  }
   return (
     <Card className={cn(data && (!data.loaded || data.stale) && "border-[#f5a623]/40")} data-testid="dgft-list">
       <CardContent className="p-3 flex items-center justify-between gap-2 flex-wrap text-xs">
@@ -40,13 +61,116 @@ export function DgftListCard() {
           {data && (data.loaded
             ? <span className={cn(data.stale ? "text-[#f5a623]" : "text-muted-foreground")}>
                 {data.count} entries · loaded {data.age_days} days ago by {data.loaded_by}{data.stale ? " — stale, load the current one" : ""}</span>
-            : <span className="text-[#f5a623]">not loaded — suppliers cannot be checked</span>)}
+            : <span className="text-muted-foreground">DGFT publishes no file; look up each supplier's code</span>)}
         </div>
         <input ref={input} type="file" accept=".csv,text/csv" className="hidden"
           onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
-        <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => input.current?.click()}>
-          Upload CSV (name, iec, address, order_ref, notified_on)
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={lookup}>Record a look-up</Button>
+          <Button size="sm" variant="ghost" className="h-7 text-[11px]" onClick={() => input.current?.click()}>
+            Upload CSV (name, iec, address, order_ref, notified_on)
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** India's own warning lists (Home Ministry), read by the program every day. */
+export function IndiaListsCard() {
+  const { data } = useIndiaLists();
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  if (!data) return null;
+  async function read() {
+    setBusy(true);
+    try {
+      qc.setQueryData(["india-lists"], await RelaysApi.readIndiaLists());
+    } catch (e) {
+      toast.error("Not read", { description: errorMessage(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card className={cn(!data.current && "border-[#f5a623]/40")} data-testid="india-lists">
+      <CardContent className="p-3 flex items-center justify-between gap-2 flex-wrap text-xs">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 text-muted-foreground" />
+            <span className="text-sm font-medium">India's warning lists (Home Ministry)</span>
+          </div>
+          {data.lists.map((l) => (
+            <p key={l.key} className={cn("text-muted-foreground", (l.problem || !l.count) && "text-[#f5a623]")}>
+              {l.count} {l.label}{l.read_at ? ` · read ${l.read_at.slice(0, 10)}` : " · not read yet"}{l.problem ? ` · last try failed: ${l.problem}` : ""}
+            </p>
+          ))}
+        </div>
+        <Button size="sm" variant="outline" className="h-7 text-[11px]" disabled={busy} onClick={read}>{busy ? "Reading…" : "Read now"}</Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+const FORMS = { original: "Originals by courier", telex_release: "Telex release by the carrier", sea_waybill: "Sea waybill, no original" };
+
+/** Who holds the bill of lading: handed to the buyer only when its whole payment is in escrow (deal page). */
+export function BillOfLadingCard({ dealId }: { dealId: string }) {
+  const { data } = useBillOfLading(dealId);
+  const refresh = useRelayRefresh(dealId);
+  if (!data?.booked) return null;
+  async function run(work: () => Promise<unknown>, done: string) {
+    try {
+      await work();
+      toast.success(done);
+      refresh();
+    } catch (e) {
+      toast.error("Not recorded", { description: errorMessage(e) });
+    }
+  }
+  async function handOver() {
+    const r = await askReason({
+      title: "Bill of lading handed to the buyer",
+      consequence: "Whoever has the bill of lading can collect the goods. The buyer is told by e-mail and on its page.",
+      reasonLabel: false, confirm: "Record", tone: "warning",
+      fields: [
+        { name: "form", label: "How", type: "select", initial: "original",
+          options: Object.entries(FORMS).map(([value, label]) => ({ value, label })) },
+        { name: "date", label: "Sent or released on", type: "date", required: true },
+        { name: "courier", label: "Courier (for originals)" },
+        { name: "tracking", label: "Tracking number (for originals)" },
+      ],
+    });
+    if (r) await run(() => RelaysApi.handOverBill(dealId, { form: r.values.form || "original", sent_on: r.values.date,
+      courier: r.values.courier || undefined, tracking: r.values.tracking || undefined }), "Hand-over recorded");
+  }
+  async function arrived() {
+    const r = await askReason({
+      title: "Originals arrived at the buyer", consequence: "Closes the courier's delivery on the deal.", reasonLabel: false,
+      confirm: "Record", fields: [{ name: "date", label: "Received on", type: "date", required: true }],
+    });
+    if (r) await run(() => RelaysApi.billReceived(dealId, r.values.date), "Recorded");
+  }
+  const h = data.handover;
+  return (
+    <Card data-testid="bill-of-lading">
+      <CardHeader>
+        <div className="flex items-center gap-2"><Anchor className="w-4 h-4 text-[#4f8cff]" /><CardTitle>Bill of lading</CardTitle></div>
+      </CardHeader>
+      <CardContent className="space-y-1.5 text-xs">
+        <p>{data.number ? `Number ${data.number}` : "Not issued by the carrier yet"}{data.eta ? ` · arrival ${data.eta.slice(0, 10)}` : ""}</p>
+        {h ? (
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-[#2ec28a]">{FORMS[h.form]} · {h.sent_on}{h.courier ? ` · ${h.courier} ${h.tracking}` : ""}
+              {h.received_on ? ` · with the buyer since ${h.received_on}` : ""}</span>
+            {h.form === "original" && !h.received_on && (
+              <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={arrived}>Buyer has them</Button>)}
+          </div>
+        ) : data.wait_for.length ? (
+          <p className="text-[#f5a623]">Keep it for now: {data.wait_for.join("; ")}.</p>
+        ) : (
+          <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={handOver}>Record the hand-over</Button>
+        )}
       </CardContent>
     </Card>
   );
@@ -65,6 +189,7 @@ export function ExportCertificatesCard({ dealId }: { dealId: string }) {
       fields: [
         { name: "number", label: "Certificate number", required: true },
         { name: "date", label: "Issued on", type: "date" },
+        { name: "until", label: "Valid until", type: "date" },
         { name: "issuer", label: "Issued by" },
         { name: "evidence", label: "Where the copy is (link / e-mail)" },
       ],
@@ -72,8 +197,23 @@ export function ExportCertificatesCard({ dealId }: { dealId: string }) {
     if (!r) return;
     try {
       await RelaysApi.recordCertificate(dealId, { kind, number: r.values.number, issued_on: r.values.date || undefined,
-        issuer: r.values.issuer || undefined, evidence: r.values.evidence || undefined });
+        valid_until: r.values.until || undefined, issuer: r.values.issuer || undefined, evidence: r.values.evidence || undefined });
       toast.success(`${label} recorded`);
+      refresh();
+    } catch (e) {
+      toast.error("Not recorded", { description: errorMessage(e) });
+    }
+  }
+  async function notNeeded(kind: string, label: string) {
+    const r = await askReason({
+      title: `Not needed: ${label}`,
+      consequence: "The shipment goes without this paper and the check stops asking for it. Your name and the reason stay on the deal.",
+      reasonLabel: "Why this shipment does not need it", minReason: 10, confirm: "Put aside", tone: "warning",
+    });
+    if (!r) return;
+    try {
+      await RelaysApi.recordCertificate(dealId, { kind, not_needed: r.reason });
+      toast.success(`${label}: not needed`);
       refresh();
     } catch (e) {
       toast.error("Not recorded", { description: errorMessage(e) });
@@ -91,11 +231,17 @@ export function ExportCertificatesCard({ dealId }: { dealId: string }) {
       <CardContent className="space-y-1.5 text-xs">
         {data.required.map((c) => (
           <div key={c.kind} className="flex items-center justify-between gap-2">
-            <span>{c.label}</span>
-            {c.certificate ? (
-              <span className="text-[#2ec28a] tabular-nums">{c.certificate.number}{c.certificate.issued_on ? ` · ${c.certificate.issued_on}` : ""}</span>
+            <span>{c.label}{!c.certificate && data.after_booking?.includes(c.kind) ? " (after the booking, before the ship leaves)" : ""}</span>
+            {c.certificate?.not_needed ? (
+              <span className="text-muted-foreground text-right">not needed: {c.certificate.not_needed}</span>
+            ) : c.certificate ? (
+              <span className="text-[#2ec28a] tabular-nums">{c.certificate.number}{c.certificate.issued_on ? ` · ${c.certificate.issued_on}` : ""}
+                {c.certificate.valid_until ? ` · until ${c.certificate.valid_until}` : ""}</span>
             ) : (
-              <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => record(c.kind, c.label)}>Record</Button>
+              <span className="flex gap-1 shrink-0">
+                <Button size="sm" variant="ghost" className="h-7 text-[11px]" onClick={() => notNeeded(c.kind, c.label)}>Not needed</Button>
+                <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => record(c.kind, c.label)}>Record</Button>
+              </span>
             )}
           </div>
         ))}

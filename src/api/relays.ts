@@ -73,9 +73,18 @@ export interface ReorderDue {
 export interface DgftStatus { loaded: boolean; count: number; loaded_at: string | null; loaded_by: string | null;
   age_days: number | null; stale: boolean }
 export interface ExportCertificates {
-  required: { kind: string; label: string; certificate: { number: string; issued_on: string | null; issuer: string | null } | null }[];
-  missing: string[]; enforced: boolean;
+  required: { kind: string; label: string; certificate: { number: string; issued_on: string | null; issuer: string | null;
+    valid_until?: string | null; not_needed?: string | null } | null }[];
+  missing: string[]; enforced: boolean; after_booking?: string[];
 }
+/** How the bill of lading reaches the buyer; wait_for = why it may not be handed over yet. */
+export interface BillOfLading {
+  number: string | null; booked: boolean; eta: string | null; wait_for: string[];
+  handover: { form: "original" | "telex_release" | "sea_waybill"; sent_on: string; courier: string | null; tracking: string | null;
+    received_on: string | null } | null;
+}
+export interface IndiaLists { current: boolean;
+  lists: { key: string; label: string; count: number; read_at: string | null; problem: string | null }[] }
 export interface RealisationRow { shipping_bill_number: string | null; shipping_bill_date: string | null; currency: string;
   invoice_value: number; realised: number; outstanding: number; deadline: string | null; days_left: number | null;
   status: string; filed_by: string; deal_id?: string }
@@ -141,6 +150,15 @@ export const RelaysApi = {
     api.post<{ deal_id: string }>(`/deals/${dealId}/reorder`, quantityMt ? { quantity_mt: quantityMt } : {}).then((r) => r.data),
   reordersDue: () => api.get<ReorderDue[]>("/deals/reorders/due").then((r) => r.data),
   dgftStatus: () => api.get<DgftStatus>("/deals/compliance/dgft-denied").then((r) => r.data),
+  dgftLookup: (iec: string, denied: boolean, note?: string) =>
+    api.put(`/deals/compliance/dgft-denied/${encodeURIComponent(iec)}`, { denied, note: note || null }).then((r) => r.data),
+  indiaLists: () => api.get<IndiaLists>("/deals/compliance/india-lists").then((r) => r.data),
+  readIndiaLists: () => api.post<IndiaLists>("/deals/compliance/india-lists/read", {}).then((r) => r.data),
+  billOfLading: (dealId: string) => api.get<BillOfLading>(`/deals/${dealId}/bill-of-lading`).then((r) => r.data),
+  handOverBill: (dealId: string, body: { form: string; sent_on: string; courier?: string; tracking?: string }) =>
+    api.post<BillOfLading>(`/deals/${dealId}/bill-of-lading/handover`, body).then((r) => r.data),
+  billReceived: (dealId: string, received_on: string) =>
+    api.post<BillOfLading>(`/deals/${dealId}/bill-of-lading/received`, { received_on }).then((r) => r.data),
   dgftLoad: (csv: string) => api.put("/deals/compliance/dgft-denied", { csv }).then((r) => r.data),
   manualCustoms: (dealId: string, body: { shipping_bill_number: string; shipping_bill_date: string;
     let_export_order_date?: string; port?: string; evidence?: string }) =>
@@ -149,7 +167,8 @@ export const RelaysApi = {
     api.post(`/deals/${dealId}/exposure/accept`, { reason }).then((r) => r.data),
   exportCertificates: (dealId: string) =>
     api.get<ExportCertificates>(`/deals/${dealId}/export-certificates`).then((r) => r.data),
-  recordCertificate: (dealId: string, body: { kind: string; number: string; issued_on?: string; issuer?: string; evidence?: string }) =>
+  recordCertificate: (dealId: string, body: { kind: string; number?: string; issued_on?: string;
+    valid_until?: string; not_needed?: string; issuer?: string; evidence?: string }) =>
     api.post<ExportCertificates>(`/deals/${dealId}/export-certificates`, body).then((r) => r.data),
   realisation: (dealId: string) =>
     api.get<{ shipping_bills: RealisationRow[] }>(`/deals/${dealId}/realisation`).then((r) => r.data),
@@ -163,6 +182,9 @@ export const usePacking = (dealId: string) => useQuery({ queryKey: ["packing", d
 export const useFreightLanes = () => useQuery({ queryKey: ["freight-lanes"], queryFn: RelaysApi.freightLanes });
 export const useReordersDue = () => useQuery({ queryKey: ["reorders-due"], queryFn: RelaysApi.reordersDue });
 export const useDgftStatus = () => useQuery({ queryKey: ["dgft-status"], queryFn: RelaysApi.dgftStatus });
+export const useIndiaLists = () => useQuery({ queryKey: ["india-lists"], queryFn: RelaysApi.indiaLists });
+export const useBillOfLading = (dealId: string) =>
+  useQuery({ queryKey: ["bill-of-lading", dealId], queryFn: () => RelaysApi.billOfLading(dealId) });
 export const useExportCertificates = (dealId: string) =>
   useQuery({ queryKey: ["export-certificates", dealId], queryFn: () => RelaysApi.exportCertificates(dealId) });
 export const useRealisation = (dealId: string) =>
@@ -175,7 +197,7 @@ export function useRelayRefresh(dealId: string) {
   const qc = useQueryClient();
   return () => {
     for (const key of ["deal", "supplier-commitment", "qc-records", "escrow-hold", "escrow-ledger", "approvals",
-      "packing", "cost-sheet", "deal-timeline", "deal-compliance", "dealmaker-documents", "shipment", "export-certificates", "realisation"]) {
+      "packing", "cost-sheet", "deal-timeline", "deal-compliance", "dealmaker-documents", "shipment", "export-certificates", "bill-of-lading", "realisation"]) {
       qc.invalidateQueries({ queryKey: [key, dealId] });
     }
     qc.invalidateQueries({ queryKey: ["approvals"] });

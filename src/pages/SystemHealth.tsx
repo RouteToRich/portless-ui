@@ -18,7 +18,7 @@ import { AuditLogCard, WatchersCard } from "@/components/backoffice/BackOfficeCa
 import { RegistrationsCard } from "@/components/RegistrationsCard";
 import { ConnectionsCard } from "@/components/ConnectionsCard";
 import { TelegramCard } from "@/components/TelegramCard";
-import { DgftListCard } from "@/components/deal/ComplianceCards";
+import { DgftListCard, IndiaListsCard } from "@/components/deal/ComplianceCards";
 import { FxReferenceCard, PlatformCostsCard } from "@/components/OpsCards";
 const CATEGORY_LABELS: Record<string, string> = {
   persistence: "Persistence",
@@ -506,6 +506,7 @@ export function SystemHealth() {
       <TelegramCard />
       <RegistrationsCard />
       <DgftListCard />
+      <IndiaListsCard />
       <FxReferenceCard />
       <PlatformCostsCard />
       <WatchersCard />

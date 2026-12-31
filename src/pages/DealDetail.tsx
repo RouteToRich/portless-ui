@@ -116,7 +116,7 @@ import { CorridorFacts, FlagChips, ProfitPanel } from "@/pages/OpportunityRadar"
 
 import { FeesCard, FxCard, LedgerDownloads } from "@/components/backoffice/BackOfficeCards";
 import { CostSheetCard, PackingCard, ProviderConfirmedButton, QcRelayControls, ReorderButton, SupplierPhonePanel } from "@/components/deal/RelayPanels";
-import { AcceptExposureButton, CustomsRealisationCard, ExportCertificatesCard } from "@/components/deal/ComplianceCards";
+import { AcceptExposureButton, BillOfLadingCard, CustomsRealisationCard, ExportCertificatesCard } from "@/components/deal/ComplianceCards";
 import { DemurrageCard, EscrowInterestCard } from "@/components/OpsCards";
 const NEGOTIATION_TERMINAL = new Set(["AGREED", "FAILED", "ESCALATED"]);
 
@@ -2658,6 +2658,7 @@ export function DealDetail() {
               {user?.is_portless && <SupplierPhonePanel dealId={dealId} />}
               {user?.is_portless && deal?.status === "QC_PASSED" && <div><ManualFreightButton dealId={dealId} /></div>}
               {user?.is_portless && <ExportCertificatesCard dealId={dealId} />}
+              {user?.is_portless && <BillOfLadingCard dealId={dealId} />}
               {user?.is_portless && <CustomsRealisationCard dealId={dealId} />}
               <DemurrageCard dealId={dealId} />
               {user?.is_portless && ["ESCROW_FUNDED", "PO_ISSUED", "SUPPLIER_DISPATCH_READY", "QC_PASSED", "IN_TRANSIT", "CLEARED", "PAID"]
