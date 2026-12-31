@@ -13,6 +13,7 @@ import { MoneyMargin } from "./pages/MoneyMargin";
 import { Exceptions } from "./pages/Exceptions";
 import { AutonomySettings } from "./pages/AutonomySettings";
 import { Catalogue } from "./pages/Catalogue";
+import { Partners } from "./pages/Partners";
 import { SystemHealth } from "./pages/SystemHealth";
 import { OrganizationsAdmin } from "./pages/OrganizationsAdmin";
 import { Automation } from "./pages/Automation";
@@ -109,6 +110,14 @@ export default function App() {
             element={
               <RequirePortless>
                 <ApprovalsInbox />
+              </RequirePortless>
+            }
+          />
+          <Route
+            path="/partners"
+            element={
+              <RequirePortless>
+                <Partners />
               </RequirePortless>
             }
           />

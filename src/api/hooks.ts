@@ -669,7 +669,9 @@ export function useApprovalStream() {
 
       es.onmessage = (e) => {
         try {
-          const approval = JSON.parse(e.data) as ApprovalRecord;
+          // The stream sends {event_type, occurred_at, approval}.
+          const data = JSON.parse(e.data) as ApprovalRecord & { approval?: ApprovalRecord };
+          const approval = data.approval ?? data;
           setEvents((prev) => {
             const exists = prev.find((x) => x.approval_id === approval.approval_id);
             if (exists) {
@@ -684,6 +686,16 @@ export function useApprovalStream() {
           // ignore parse errors
         }
       };
+
+      // A backend on serverless functions cannot hold a stream open and says so: the list is
+      // read every ten seconds anyway (useApprovals), so nothing is lost and nothing reconnects.
+      es.addEventListener("poll", () => {
+        es?.close();
+        clearTimeout(retryTimeout);
+        setConnected(false);
+        setLostSince(null);
+        setAttempts(0);
+      });
 
       es.onerror = () => {
         setConnected(false);
