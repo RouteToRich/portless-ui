@@ -1556,6 +1556,25 @@ export interface Tranche {
   release_source?: string | null;
 }
 
+/** Part of the buyer's money that goes back while the order goes on (services/escrow_guard/money_back.py). */
+export interface MoneyBack {
+  money_back_id: string;
+  kind: "short_loaded" | "partly_bad";
+  status: "NEEDS_FACTS" | "ASKED" | "OFFERED" | "AGREED" | "PAYING" | "PAID" | "REFUSED" | "WITHDRAWN";
+  amount: number;
+  /** How much less the supplier is owed because of it. */
+  supplier_amount: number;
+  /** The missing or the bad tonnes. */
+  quantity_mt?: number | null;
+  ordered_mt?: number | null;
+  loaded_mt?: number | null;
+  reason: string;
+  paid_by?: "escrow" | "bank" | null;
+  note?: string | null;
+  created_at: string;
+  paid_at?: string | null;
+}
+
 // GET /escrow-guard/deals/{id}/hold — EscrowResponse
 export interface EscrowRecord {
   escrow_id: string;
@@ -1593,6 +1612,7 @@ export interface EscrowRecord {
   provider_checked_at?: string | null;
   /** Proof sent to the provider, payout not confirmed yet. */
   submitted_total?: number;
+  money_back?: MoneyBack[];
 }
 
 // GET /escrow-guard/deals/{id}/journal — services/escrow_guard/journal.py

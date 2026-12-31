@@ -655,6 +655,7 @@ function normalizeEscrow(raw: Partial<EscrowRecord> & { escrow_id: string; deal_
     provider_status: raw.provider_status ?? null,
     provider_checked_at: raw.provider_checked_at ?? null,
     submitted_total: raw.submitted_total ?? 0,
+    money_back: raw.money_back ?? [],
   };
 }
 

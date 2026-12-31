@@ -115,6 +115,7 @@ import { HsCode } from "@/components/HsCode";
 import { CorridorFacts, FlagChips, ProfitPanel } from "@/pages/OpportunityRadar";
 
 import { FeesCard, FxCard, LedgerDownloads } from "@/components/backoffice/BackOfficeCards";
+import { MoneyBackSection } from "@/components/deal/MoneyBackSection";
 import { CostSheetCard, PackingCard, ProviderConfirmedButton, QcRelayControls, ReorderButton, SupplierPhonePanel } from "@/components/deal/RelayPanels";
 import { AcceptExposureButton, BillOfLadingCard, CustomsRealisationCard, ExportCertificatesCard } from "@/components/deal/ComplianceCards";
 import { DemurrageCard, EscrowInterestCard } from "@/components/OpsCards";
@@ -1998,7 +1999,7 @@ function EscrowCard({ escrow, dealId }: { escrow: EscrowRecord; dealId: string }
   const funded = status === "FUNDED" || status === "RELEASED";
   const pendingFinal = escrow.tranches.some((t) => t.trigger === "ACCEPTED" && t.status === "PENDING");
   const received = escrow.funded_amount ?? escrow.amount;
-  const undisbursed = Math.max(0, Number((received - escrow.released_total).toFixed(2)));
+  const undisbursed = Math.max(0, Number((received - escrow.released_total - escrow.refunded_total).toFixed(2)));
 
   const canAccept = status === "FUNDED" && pendingFinal && !escrow.disputed;
   const canDispute = funded && !escrow.disputed;
@@ -2213,6 +2214,8 @@ function EscrowCard({ escrow, dealId }: { escrow: EscrowRecord; dealId: string }
             Legacy single hold — no staged tranches on this escrow.
           </p>
         )}
+
+        <MoneyBackSection escrow={escrow} dealId={dealId} isStaff={isStaff} />
 
         {/* Operator actions — every one moves money, all confirm first */}
         <div className="flex items-center gap-2 flex-wrap pt-1">

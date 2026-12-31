@@ -255,9 +255,16 @@ function PayloadDetails({ action, payload }: { action: string; payload: Record<s
   }
   if (action === "REFUND_ESCROW") {
     rows.push({ label: "Escrow", value: <span className="font-mono">{str(payload.escrow_id) ?? "—"}</span> });
-    rows.push({ label: "Requested by", value: str(payload.requested_by) ?? "—" });
+    rows.push({ label: "Requested by", value: str(payload.requested_by) ?? "PortLess" });
     rows.push({ label: "Reason", value: str(payload.reason) ?? "—" });
-    rows.push({ label: "Effect", value: "returns the undisbursed balance to the buyer" });
+    rows.push({
+      label: "Effect",
+      value: payload.money_back_id
+        ? `only ${fmtUSD(num("amount") ?? 0)} for this part; the order goes on`
+        : payload.excess_only
+        ? "returns only what the buyer paid above the invoice; the order goes on"
+        : "returns the undisbursed balance to the buyer",
+    });
   }
   if (action === "SEND_INDICATIVE_OFFER") {
     const low = numv(payload.price_low_usd_per_mt);
