@@ -94,21 +94,21 @@ export function SupplierFormDialog({ open, onClose, existing }: { open: boolean;
         <div className="grid grid-cols-2 gap-2">
           {FIELDS.map((f) => (
             <div key={f.key} className={f.wide ? "col-span-2" : ""}>
-              <Label className="text-[11px]">{f.label}</Label>
-              <Input className="h-8 text-xs" type={f.type ?? "text"} placeholder={f.placeholder}
+              <Label htmlFor={`supplier-${f.key}`} className="text-[11px]">{f.label}</Label>
+              <Input id={`supplier-${f.key}`} className="h-8 text-xs" type={f.type ?? "text"} placeholder={f.placeholder}
                 value={form[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)} />
             </div>
           ))}
           <div>
-            <Label className="text-[11px]">Price currency</Label>
-            <select className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs"
+            <Label htmlFor="supplier-price-currency" className="text-[11px]">Price currency</Label>
+            <select id="supplier-price-currency" className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs"
               value={form.price_currency} onChange={(e) => set("price_currency", e.target.value)}>
               <option value="INR">INR</option><option value="USD">USD</option>
             </select>
           </div>
           <div>
-            <Label className="text-[11px]">Price basis</Label>
-            <select className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs"
+            <Label htmlFor="supplier-price-basis" className="text-[11px]">Price basis</Label>
+            <select id="supplier-price-basis" className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs"
               value={form.price_basis} onChange={(e) => set("price_basis", e.target.value)}>
               <option value="EXW">Ex-works</option><option value="FOB">FOB</option>
             </select>

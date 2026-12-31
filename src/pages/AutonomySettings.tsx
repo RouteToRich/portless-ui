@@ -119,7 +119,7 @@ function TimeoutField({
   return (
     <div className="flex items-center gap-1.5">
       <Clock className="w-3.5 h-3.5 text-muted-foreground" />
-      <Input
+      <Input aria-label="Hours until the default applies"
         type="number"
         min={0.1}
         step={0.5}
@@ -359,7 +359,7 @@ export function AutonomySettings() {
         </CardHeader>
         <CardContent className="space-y-2">
           <div className="flex items-center gap-3 flex-wrap">
-            <Input
+            <Input aria-label="Unattended money threshold (USD)"
               type="number"
               min={0}
               step={500}
@@ -511,7 +511,7 @@ export function AutonomySettings() {
                         Auto-approve below (USD)
                       </p>
                       <div className="flex items-center gap-1.5">
-                        <Input
+                        <Input aria-label={`Auto-approve ${action.action} below (USD)`}
                           type="number"
                           min={0}
                           step={500}

@@ -50,10 +50,10 @@ export function ExtendPiButton({ piId, dealId }: { piId: string; dealId: string 
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label className="text-[11px]">Valid for (days from today, 1 to 60) *</Label>
-            <Input type="number" min={1} max={60} value={days} onChange={(e) => setDays(e.target.value)} />
-            <Label className="text-[11px]">Reason *</Label>
-            <Textarea value={reason} onChange={(e) => setReason(e.target.value)} />
+            <Label htmlFor="extend-pi-valid-for" className="text-[11px]">Valid for (days from today, 1 to 60) *</Label>
+            <Input id="extend-pi-valid-for" type="number" min={1} max={60} value={days} onChange={(e) => setDays(e.target.value)} />
+            <Label htmlFor="extend-pi-reason" className="text-[11px]">Reason *</Label>
+            <Textarea id="extend-pi-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>

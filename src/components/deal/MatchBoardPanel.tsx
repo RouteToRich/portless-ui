@@ -181,8 +181,8 @@ function RequirementDialog({ dealId, buyer, onClose }: {
   }
   const field = (key: keyof typeof f, label: string, placeholder = "") => (
     <div className="space-y-1">
-      <Label className="text-[11px]">{label}</Label>
-      <Input value={f[key]} placeholder={placeholder} onChange={(e) => setF({ ...f, [key]: e.target.value })} className="h-8 text-xs" />
+      <Label htmlFor={`match-${key}`} className="text-[11px]">{label}</Label>
+      <Input id={`match-${key}`} value={f[key]} placeholder={placeholder} onChange={(e) => setF({ ...f, [key]: e.target.value })} className="h-8 text-xs" />
     </div>
   );
   return (
@@ -236,8 +236,8 @@ function OfferDialog({ dealId, onClose }: { dealId: string; onClose: () => void 
   }
   const field = (key: keyof typeof f, label: string, placeholder = "") => (
     <div className="space-y-1">
-      <Label className="text-[11px]">{label}</Label>
-      <Input value={f[key]} placeholder={placeholder} onChange={(e) => setF({ ...f, [key]: e.target.value })} className="h-8 text-xs" />
+      <Label htmlFor={`match-${key}`} className="text-[11px]">{label}</Label>
+      <Input id={`match-${key}`} value={f[key]} placeholder={placeholder} onChange={(e) => setF({ ...f, [key]: e.target.value })} className="h-8 text-xs" />
     </div>
   );
   return (
@@ -301,19 +301,19 @@ function NoteDialog({ deal, board, onClose }: { deal: Deal; board: MatchBoard; o
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
-          <Label className="text-[11px]">About</Label>
-          <select value={subject} onChange={(e) => setSubject(e.target.value)}
+          <Label htmlFor="match-about" className="text-[11px]">About</Label>
+          <select id="match-about" value={subject} onChange={(e) => setSubject(e.target.value)}
                   className="w-full h-8 rounded-md border border-border bg-background px-2 text-xs">
             {subjects.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
           </select>
-          <Label className="text-[11px]">Note</Label>
-          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4}
+          <Label htmlFor="match-note" className="text-[11px]">Note</Label>
+          <textarea id="match-note" value={text} onChange={(e) => setText(e.target.value)} rows={4}
                     placeholder="e.g. Only buys with LC at sight; rejected a shipment in 2025 for moisture above 0.5 %"
                     className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs" />
         </div>
         <div className="space-y-1.5 pt-2 border-t border-border">
-          <Label className="text-[11px]">What PortLess already remembers</Label>
-          <Input value={q} onChange={(e) => setQ(e.target.value)} className="h-8 text-xs" />
+          <Label htmlFor="match-what-portless-already-remembers" className="text-[11px]">What PortLess already remembers</Label>
+          <Input id="match-what-portless-already-remembers" value={q} onChange={(e) => setQ(e.target.value)} className="h-8 text-xs" />
           <div className="max-h-48 overflow-auto space-y-1">
             {search.data && !search.data.enabled && (
               <p className="text-[11px] text-muted-foreground">knowledge-service is not configured on this backend.</p>

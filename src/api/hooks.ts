@@ -37,6 +37,7 @@ import type {
   RecordMilestoneRequest,
   ResolveApprovalRequest,
   UpdatePartyRequest,
+  RunRoundRequest,
 } from "./types";
 
 // ── Health ──────────────────────────────────────────────────────────────────
@@ -782,7 +783,7 @@ export function useNegotiationEmailThreads(dealId?: string) {
 export function useRunNegotiationRound(negotiationId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (req: { inbound_price?: number | null; inbound_message?: string | null; party?: string }) =>
+    mutationFn: (req: RunRoundRequest) =>
       NegotiationApi.runRound(negotiationId, req),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["negotiation-rounds", negotiationId] });

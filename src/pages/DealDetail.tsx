@@ -144,7 +144,7 @@ function SubmitRoundForm({
     }
     try {
       await runRound.mutateAsync({
-        inbound_price: counterPrice,
+        counter_price: counterPrice,
         inbound_message: msg || undefined,
         party,
       });
@@ -195,8 +195,9 @@ function SubmitRoundForm({
           </div>
 
           <div className="space-y-1">
-            <Label className="text-[11px]">Counter Price (USD/unit) *</Label>
+            <Label htmlFor="deal-counter-price" className="text-[11px]">Counter Price (USD/unit) *</Label>
             <Input
+              id="deal-counter-price"
               type="number"
               min={0}
               step={0.01}
@@ -208,8 +209,9 @@ function SubmitRoundForm({
           </div>
 
           <div className="space-y-1">
-            <Label className="text-[11px]">Inbound Message (optional)</Label>
+            <Label htmlFor="deal-inbound-message" className="text-[11px]">Inbound Message (optional)</Label>
             <Textarea
+              id="deal-inbound-message"
               placeholder="Paste the buyer / supplier reply here…"
               value={msg}
               onChange={(e) => setMsg(e.target.value)}
@@ -526,8 +528,9 @@ function PartyEditForm({
 
   const field = (label: string, key: keyof UpdatePartyRequest, placeholder = "") => (
     <div className="space-y-1">
-      <Label className="text-[11px]">{label}</Label>
+      <Label htmlFor={`${party.role}-${key}`} className="text-[11px]">{label}</Label>
       <Input
+        id={`${party.role}-${key}`}
         value={(form[key] ?? "") as string}
         onChange={set(key)}
         placeholder={placeholder}
@@ -1951,10 +1954,10 @@ function EscrowActionDialog({
               <DialogDescription>{spec.description}</DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
-              <Label className="text-[11px]">
+              <Label htmlFor="move-reason" className="text-[11px]">
                 {spec.needsReason ? "Reason *" : "Note (optional)"}
               </Label>
-              <Textarea
+              <Textarea id="move-reason"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 className="min-h-[70px] text-xs"

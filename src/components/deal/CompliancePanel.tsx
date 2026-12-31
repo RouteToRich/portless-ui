@@ -233,26 +233,26 @@ export function CompliancePanel({ deal }: { deal: Deal }) {
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1">
-              <Label className="text-[11px]">Container number(s)</Label>
-              <Input value={containers} onChange={(e) => setContainers(e.target.value)} placeholder="MSKU1234565" className="h-8 text-xs font-mono" />
+              <Label htmlFor="loading-container-number" className="text-[11px]">Container number(s)</Label>
+              <Input id="loading-container-number" value={containers} onChange={(e) => setContainers(e.target.value)} placeholder="MSKU1234565" className="h-8 text-xs font-mono" />
             </div>
             <div className="space-y-1">
-              <Label className="text-[11px]">Seal number(s)</Label>
-              <Input value={seals} onChange={(e) => setSeals(e.target.value)} placeholder="SGS-778899" className="h-8 text-xs font-mono" />
+              <Label htmlFor="loading-seal-number" className="text-[11px]">Seal number(s)</Label>
+              <Input id="loading-seal-number" value={seals} onChange={(e) => setSeals(e.target.value)} placeholder="SGS-778899" className="h-8 text-xs font-mono" />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
-                <Label className="text-[11px]">Loaded quantity (MT)</Label>
-                <Input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" className="h-8 text-xs" />
+                <Label htmlFor="loading-loaded-quantity" className="text-[11px]">Loaded quantity (MT)</Label>
+                <Input id="loading-loaded-quantity" value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" className="h-8 text-xs" />
               </div>
               <div className="space-y-1">
-                <Label className="text-[11px]">HS code on the report</Label>
-                <Input value={hs} onChange={(e) => setHs(e.target.value)} className="h-8 text-xs font-mono" />
+                <Label htmlFor="loading-hs-code-on-the" className="text-[11px]">HS code on the report</Label>
+                <Input id="loading-hs-code-on-the" value={hs} onChange={(e) => setHs(e.target.value)} className="h-8 text-xs font-mono" />
               </div>
             </div>
             <div className="space-y-1">
-              <Label className="text-[11px]">Inspector report ref</Label>
-              <Input value={ref} onChange={(e) => setRef(e.target.value)} className="h-8 text-xs" />
+              <Label htmlFor="loading-inspector-report-ref" className="text-[11px]">Inspector report ref</Label>
+              <Input id="loading-inspector-report-ref" value={ref} onChange={(e) => setRef(e.target.value)} className="h-8 text-xs" />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
@@ -268,8 +268,8 @@ export function CompliancePanel({ deal }: { deal: Deal }) {
               Freight waits until every container passed the survey: valid CSC plate, no holes, dry, clean and odour-free, doors and gaskets intact.
             </p>
             <div className="space-y-1">
-              <Label className="text-[11px]">Photo links (stuffing / seal)</Label>
-              <Input value={photos} onChange={(e) => setPhotos(e.target.value)} placeholder="https://…" className="h-8 text-xs" />
+              <Label htmlFor="loading-photo-links" className="text-[11px]">Photo links (stuffing / seal)</Label>
+              <Input id="loading-photo-links" value={photos} onChange={(e) => setPhotos(e.target.value)} placeholder="https://…" className="h-8 text-xs" />
             </div>
           </div>
           <DialogFooter>

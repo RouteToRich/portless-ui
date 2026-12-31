@@ -49,3 +49,7 @@ export function approvalStatusVariant(a: ResolvedLike): StatusVariant {
     default: return "outline";
   }
 }
+
+/** The gate that has waited longest, whatever order the list came in. */
+export const oldestOf = <T extends { created_at: string }>(gates: T[]): T =>
+  gates.reduce((a, b) => (Date.parse(b.created_at) < Date.parse(a.created_at) ? b : a));

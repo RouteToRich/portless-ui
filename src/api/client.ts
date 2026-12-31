@@ -108,9 +108,15 @@ function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
 
 let refreshInFlight: Promise<string> | null = null;
 
+// Another tab's new token reaches this tab's localStorage a moment after that tab lets go of the lock.
+const STORAGE_SETTLE_MS = 400;
+const settle = () => new Promise((done) => setTimeout(done, STORAGE_SETTLE_MS));
+
 export function refreshAccessToken(staleToken?: string): Promise<string> {
   if (!refreshInFlight) {
+    const asked = Date.now();
     refreshInFlight = withRefreshLock(async () => {
+      if (Date.now() - asked > 20) await settle(); // waited for another tab: read what it stored
       const current = localStorage.getItem(TOKEN_KEY);
       if (!current) throw new SessionEndedError("Signed out");
       if (staleToken && current !== staleToken) return current;
@@ -120,6 +126,7 @@ export function refreshAccessToken(staleToken?: string): Promise<string> {
         storeToken(data.access_token);
         return data.access_token;
       } catch (error) {
+        if (rejectedByAuth(error) && localStorage.getItem(TOKEN_KEY) === current) await settle();
         const latest = localStorage.getItem(TOKEN_KEY);
         if (latest && latest !== current) return latest; // another tab rotated it
         if (rejectedByAuth(error)) throw new SessionEndedError("Session expired");

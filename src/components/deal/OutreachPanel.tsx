@@ -75,8 +75,8 @@ function AddBuyerDialog({ dealId, open, onClose }: { dealId: string; open: boole
 
   const field = (k: keyof typeof form, label: string, placeholder = "") => (
     <div className="space-y-1">
-      <Label className="text-[11px]">{label}</Label>
-      <Input value={form[k]} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))} placeholder={placeholder} className="h-8 text-xs" />
+      <Label htmlFor={`buyer-${k}`} className="text-[11px]">{label}</Label>
+      <Input id={`buyer-${k}`} value={form[k]} onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))} placeholder={placeholder} className="h-8 text-xs" />
     </div>
   );
 
@@ -99,8 +99,8 @@ function AddBuyerDialog({ dealId, open, onClose }: { dealId: string; open: boole
           {field("quantity_mt", "Quantity (MT)", "20")}
         </div>
         <div className="space-y-1">
-          <Label className="text-[11px]">Pitch angle (opens the e-mail)</Label>
-          <Textarea
+          <Label htmlFor="buyer-pitch-angle" className="text-[11px]">Pitch angle (opens the e-mail)</Label>
+          <Textarea id="buyer-pitch-angle"
             value={form.pitch_angle}
             onChange={(e) => setForm((f) => ({ ...f, pitch_angle: e.target.value }))}
             className="min-h-[60px] text-xs"

@@ -342,8 +342,8 @@ function NotesSection({ role, company }: { role: Role; company: Counterparty }) 
       <textarea className="w-full rounded-md border border-border bg-background p-2 text-xs" rows={2}
         placeholder="A call, a meeting, what they said…" value={text} onChange={(e) => setText(e.target.value)} />
       <div className="flex items-center gap-2">
-        <label className="text-[11px] text-muted-foreground">Remind me on</label>
-        <input type="date" className="h-7 rounded-md border border-border bg-background px-1.5 text-[11px]"
+        <label htmlFor="note-remind-me-on" className="text-[11px] text-muted-foreground">Remind me on</label>
+        <input id="note-remind-me-on" type="date" className="h-7 rounded-md border border-border bg-background px-1.5 text-[11px]"
           value={remind} onChange={(e) => setRemind(e.target.value)} />
         <Button size="sm" className="h-7 text-xs ml-auto" onClick={save} disabled={notes.add.isPending || !text.trim()}>Add note</Button>
       </div>

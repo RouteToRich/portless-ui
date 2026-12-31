@@ -111,8 +111,8 @@ export function KillSwitch() {
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-2">
-                <Label className="text-[11px]">Reason *</Label>
-                <Textarea value={reason} onChange={(e) => setReason(e.target.value)}
+                <Label htmlFor="pause-reason" className="text-[11px]">Reason *</Label>
+                <Textarea id="pause-reason" value={reason} onChange={(e) => setReason(e.target.value)}
                   placeholder={paused ? "e.g. bank incident cleared" : "e.g. suspected fraud on a payout"} />
                 {!reasonOk && (
                   <p className="text-[10px] text-muted-foreground">A reason of at least 3 characters is required — it is recorded in the audit history.</p>

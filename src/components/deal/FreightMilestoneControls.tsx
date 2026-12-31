@@ -154,16 +154,16 @@ export function FreightMilestoneControls({ dealId, freight }: { dealId: string; 
               ))}
             </div>
             <div className="space-y-1">
-              <Label className="text-[11px]">Location</Label>
-              <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Hamburg CTA / buyer warehouse" className="h-8 text-xs" />
+              <Label htmlFor="milestone-location" className="text-[11px]">Location</Label>
+              <Input id="milestone-location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Hamburg CTA / buyer warehouse" className="h-8 text-xs" />
             </div>
             <div className="space-y-1">
-              <Label className="text-[11px]">Seal number on the bill of lading (optional)</Label>
-              <Input value={seal} onChange={(e) => setSeal(e.target.value)} placeholder="must match the inspector's seal" className="h-8 text-xs font-mono" />
+              <Label htmlFor="milestone-seal-number-on-the" className="text-[11px]">Seal number on the bill of lading (optional)</Label>
+              <Input id="milestone-seal-number-on-the" value={seal} onChange={(e) => setSeal(e.target.value)} placeholder="must match the inspector's seal" className="h-8 text-xs font-mono" />
             </div>
             <div className="space-y-1">
-              <Label className="text-[11px]">Notes</Label>
-              <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="min-h-[50px] text-xs" placeholder="POD signed by …" />
+              <Label htmlFor="milestone-notes" className="text-[11px]">Notes</Label>
+              <Textarea id="milestone-notes" value={notes} onChange={(e) => setNotes(e.target.value)} className="min-h-[50px] text-xs" placeholder="POD signed by …" />
             </div>
           </div>
           <DialogFooter>

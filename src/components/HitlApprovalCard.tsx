@@ -460,6 +460,9 @@ export function HitlApprovalCard({
       } else if (status === 409 && detail && /compliance holds/i.test(detail)) {
         // Refused by an open compliance hold — the gate is still waiting.
         toast.error("Blocked by a compliance hold", { description: detail });
+      } else if (status === 409 && detail && /the deal is now/i.test(detail)) {
+        // The order was cancelled, refunded or disputed since: this gate can only be rejected.
+        toast.error("This step is no longer possible", { description: detail });
       } else if (status === 409) {
         toast.info("Already resolved — refreshing");
         onResolved();

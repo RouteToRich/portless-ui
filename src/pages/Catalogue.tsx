@@ -255,33 +255,33 @@ export function Catalogue() {
                 <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
                   <div className="space-y-1">
                     <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Product id</p>
-                    <Input value={r.product_id} onChange={(e) => update(r.key, { product_id: e.target.value })} placeholder="pepper" className="h-8 text-xs font-mono" />
+                    <Input aria-label="Product id" value={r.product_id} onChange={(e) => update(r.key, { product_id: e.target.value })} placeholder="pepper" className="h-8 text-xs font-mono" />
                   </div>
                   <div className="space-y-1">
                     <p className="text-[10px] uppercase tracking-wide text-muted-foreground">HS code *</p>
-                    <Input value={r.hs_code} onChange={(e) => update(r.key, { hs_code: e.target.value })} placeholder="090411" className="h-8 text-xs font-mono" />
+                    <Input aria-label="HS code" value={r.hs_code} onChange={(e) => update(r.key, { hs_code: e.target.value })} placeholder="090411" className="h-8 text-xs font-mono" />
                   </div>
                   <div className="space-y-1 md:col-span-2">
                     <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Name *</p>
-                    <Input value={r.name} onChange={(e) => update(r.key, { name: e.target.value })} placeholder="black pepper" className="h-8 text-xs" />
+                    <Input aria-label="Name" value={r.name} onChange={(e) => update(r.key, { name: e.target.value })} placeholder="black pepper" className="h-8 text-xs" />
                   </div>
                   <div className="space-y-1">
                     <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Default MT</p>
-                    <Input type="number" value={r.default_quantity_mt} onChange={(e) => update(r.key, { default_quantity_mt: e.target.value })} placeholder="20" className="h-8 text-xs" />
+                    <Input aria-label="Default MT" type="number" value={r.default_quantity_mt} onChange={(e) => update(r.key, { default_quantity_mt: e.target.value })} placeholder="20" className="h-8 text-xs" />
                   </div>
                   <div className="space-y-1">
                     <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Min order MT</p>
-                    <Input type="number" value={r.min_order_mt} onChange={(e) => update(r.key, { min_order_mt: e.target.value })} placeholder="10" className="h-8 text-xs" />
+                    <Input aria-label="Min order MT" type="number" value={r.min_order_mt} onChange={(e) => update(r.key, { min_order_mt: e.target.value })} placeholder="10" className="h-8 text-xs" />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   <div className="space-y-1">
                     <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Products (trade words, comma-separated; supplier sites are checked against them)</p>
-                    <Input value={r.products} onChange={(e) => update(r.key, { products: e.target.value })} placeholder="black pepper, piper nigrum, pepper whole" className="h-8 text-xs" />
+                    <Input aria-label="Products" value={r.products} onChange={(e) => update(r.key, { products: e.target.value })} placeholder="black pepper, piper nigrum, pepper whole" className="h-8 text-xs" />
                   </div>
                   <div className="space-y-1">
                     <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Markets (ISO-2, comma-separated; empty = defaults)</p>
-                    <Input value={r.markets} onChange={(e) => update(r.key, { markets: e.target.value })} placeholder="DE, US, AE" className="h-8 text-xs font-mono" />
+                    <Input aria-label="Markets" value={r.markets} onChange={(e) => update(r.key, { markets: e.target.value })} placeholder="DE, US, AE" className="h-8 text-xs font-mono" />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">

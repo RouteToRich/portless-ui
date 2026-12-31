@@ -14,7 +14,7 @@ import {
   MinusCircle,
   Zap,
 } from "lucide-react";
-import { approvalStatusLabel, approvalStatusVariant, isSuperseded, supersededText } from "@/lib/approvals";
+import { approvalStatusLabel, approvalStatusVariant, isSuperseded, oldestOf, supersededText } from "@/lib/approvals";
 import { cn, fmtUSD, timeAgo, countdown } from "@/lib/utils";
 import type { ApprovalRecord } from "@/api/types";
 import { useApprovals, useApprovalStream, useNegotiationEmails } from "@/api/hooks";
@@ -116,7 +116,10 @@ function ApprovalRow({ approval, isSelected, onClick }: ApprovalRowProps) {
 export function ApprovalsInbox() {
   const { data: approvals, isLoading, isError, refetch } = useApprovals();
   const { connected, lostSince, attempts, reconnect } = useApprovalStream();
-  const [selected, setSelected] = useState<ApprovalRecord | null>(null);
+  const [picked, setSelected] = useState<ApprovalRecord | null>(null);
+  // Always the newest copy of the opened gate: once decided (here, in another tab or by the
+  // system) its buttons go away. A gate that left the list keeps its last known state.
+  const selected = (picked && approvals?.find((a) => a.approval_id === picked.approval_id)) || picked;
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"ALL" | "PENDING" | "RESOLVED">("ALL");
   const prevCountRef = useRef(0);
@@ -317,7 +320,7 @@ export function ApprovalsInbox() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setSelected(pending[0])}
+                  onClick={() => setSelected(oldestOf(pending))}
                   className="mt-2"
                 >
                   Review oldest pending
@@ -350,16 +353,7 @@ export function ApprovalsInbox() {
                 {/* Full HITL card */}
                 <HitlApprovalCard
                   approval={selected}
-                  onResolved={() => {
-                    refetch();
-                    // Re-select with updated data
-                    setTimeout(() => {
-                      const updated = approvals?.find(
-                        (a) => a.approval_id === selected.approval_id
-                      );
-                      if (updated) setSelected(updated);
-                    }, 500);
-                  }}
+                  onResolved={() => void refetch()}
                 />
 
                 {/* Full email content for email actions — fetched from negotiation

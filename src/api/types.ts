@@ -1520,10 +1520,11 @@ export interface DealCorrespondenceLog {
   entries: CorrespondenceEntry[];
 }
 
+/** Mirrors RoundRequest in agents/negotiation_agent/schemas.py: the price and the side are required. */
 export interface RunRoundRequest {
-  inbound_price?: number | null;
+  counter_price: number;
+  party: "buyer" | "supplier";
   inbound_message?: string | null;
-  party?: "buyer" | "supplier";
 }
 
 // Escrow, QC, Freight, Docugen — mirror services/escrow_guard/schemas.py

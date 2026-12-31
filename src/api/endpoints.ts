@@ -64,6 +64,7 @@ import type {
   TokenResponse,
   TradeSourcesResponse,
   UpdatePartyRequest,
+  RunRoundRequest,
 } from "./types";
 
 // Thin wrappers around the backend (through the gateway at /api/*) and auth-service (/auth/*).
@@ -599,7 +600,7 @@ export const NegotiationApi = {
       .then((r) => r.data),
   runRound: (
     negotiationId: string,
-    req: { inbound_price?: number | null; inbound_message?: string | null; party?: string }
+    req: RunRoundRequest
   ) =>
     api
       .post<NegotiationResponse>(`/negotiation-agent/negotiations/${negotiationId}/round`, req)
