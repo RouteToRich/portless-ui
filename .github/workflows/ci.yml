@@ -31,3 +31,9 @@ jobs:
       - name: npm audit (high and critical; reported, not blocking yet)
         continue-on-error: true
         run: npm audit --audit-level=high --omit=dev
+
+  browser:
+    # The same cases the backend runs, with this version of the console (needs nothing from this repository but the code).
+    uses: RouteToRich/portless/.github/workflows/browser.yml@main
+    with:
+      ui_ref: ${{ github.sha }}
