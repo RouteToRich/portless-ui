@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { FastForward, Mail, RotateCcw, Ship, Wallet, XCircle } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fmtUSD } from "@/lib/utils";
 import { errorMessage } from "@/api/client";
 import { useApprovals, useDealmakerDocuments, useNegotiationSessions, useUpdateDealStatus } from "@/api/hooks";
@@ -241,6 +241,77 @@ export function ManualFreightButton({ dealId }: { dealId: string }) {
     }
   }
   return <Button size="sm" variant="outline" className={small} onClick={book} data-testid="manual-freight"><Ship className="w-3.5 h-3.5" /> Record a freight booking made elsewhere</Button>;
+}
+
+/** Ship space reserved before the goods are loaded. */
+export function ShipSpaceCard({ dealId, waiting }: { dealId: string; waiting: boolean }) {
+  const refresh = useRelayRefresh(dealId);
+  const { data: space } = useQuery({ queryKey: ["ship-space", dealId], queryFn: () => RelaysApi.shipSpace(dealId) });
+  if (!space && !waiting) return null;
+  async function run(label: string, fn: () => Promise<unknown>) {
+    try {
+      await fn();
+      toast.success(label);
+      refresh();
+    } catch (e) {
+      toast.error("Not recorded", { description: errorMessage(e) });
+    }
+  }
+  async function reserve() {
+    const r = await askReason({
+      title: "Space reserved outside PortLess",
+      consequence: "Records the booking and sends the supplier its number. The goods are loaded only after they passed the inspection.",
+      reasonLabel: "Where the booking confirmation is (link, forwarder's e-mail)", minReason: 5, confirm: "Record space",
+      fields: [
+        { name: "carrier", label: "Carrier / forwarder", required: true }, { name: "ref", label: "Booking number", required: true },
+        { name: "vessel", label: "Vessel" }, { name: "voyage", label: "Voyage" },
+        { name: "etd", label: "Sails on", type: "date", required: true }, { name: "eta", label: "Arrives on", type: "date" },
+        { name: "cost", label: "Freight cost in USD", type: "number" },
+      ],
+    });
+    if (!r) return;
+    const v = r.values;
+    await run("Ship space recorded", () => RelaysApi.reserveSpace(dealId, { carrier: v.carrier, booking_reference: v.ref, vessel: v.vessel || undefined,
+      voyage: v.voyage || undefined, etd: v.etd || undefined, eta: v.eta || undefined, cost_usd: v.cost ? Number(v.cost) : undefined, evidence: r.reason }));
+  }
+  async function giveBack() {
+    const r = await askReason({
+      title: "Cancel the ship space",
+      consequence: "Cancels the booking and tells the supplier. The carrier can charge a fee for it.",
+      reasonLabel: "Why", minReason: 5, confirm: "Cancel the space", tone: "destructive",
+      fields: [{ name: "fee", label: "Fee in USD, if known", type: "number" }],
+    });
+    if (r) await run("Ship space cancelled", () => RelaysApi.cancelSpace(dealId, { reason: r.reason, fee_usd: r.values.fee ? Number(r.values.fee) : undefined }));
+  }
+  async function fee() {
+    const r = await askReason({
+      title: "Fee for the cancelled ship space", consequence: "Counts in the costs of this deal.",
+      reasonLabel: "Where the carrier's bill is", minReason: 5, confirm: "Record fee",
+      fields: [{ name: "fee", label: "Fee in USD", type: "number", required: true }],
+    });
+    if (r) await run("Fee recorded", () => RelaysApi.spaceFee(dealId, { fee_usd: Number(r.values.fee), evidence: r.reason }));
+  }
+  return (
+    <Card data-testid="ship-space">
+      <CardContent className="p-3 space-y-2 text-xs">
+        <p className="font-semibold flex items-center gap-2"><Ship className="w-3.5 h-3.5 text-[#28c2a0]" /> Ship space before loading</p>
+        {!space && <p className="text-muted-foreground">No space is reserved yet. PortLess asks you for approval once the inspection date is fixed.</p>}
+        {space && (
+          <p className="break-words">
+            {space.held ? "Reserved" : "Cancelled"}: {space.carrier}, booking {space.booking_reference ?? "—"}
+            {space.vessel && `, ${space.vessel} ${space.voyage ?? ""}`}{space.etd && `, leaves ${space.etd}`}
+          </p>)}
+        {space && !space.held && space.given_back && <p className="text-muted-foreground break-words">Because {space.given_back}</p>}
+        {space?.tell_carrier && <p className="text-[#f5a623]">Please cancel this booking at the carrier yourself.</p>}
+        {space?.cancel_fee_usd != null && <p className="text-muted-foreground">Fee: {fmtUSD(space.cancel_fee_usd)}</p>}
+        <div className="flex gap-2 flex-wrap">
+          {waiting && !space?.held && <Button size="sm" variant="outline" className={small} onClick={reserve}>Record space reserved elsewhere</Button>}
+          {space?.held && <Button size="sm" variant="outline" className={small} onClick={giveBack}>Cancel the space</Button>}
+          {space && !space.held && <Button size="sm" variant="outline" className={small} onClick={fee}>Record the carrier's fee</Button>}
+        </div>
+      </CardContent>
+    </Card>
+  );
 }
 
 /** How an approved payout ended when the payment rail does not report it. */

@@ -32,7 +32,7 @@ export function SupplierPhonePanel({ dealId }: { dealId: string }) {
     const r = await askReason({
       title: "Supplier confirmed the order",
       consequence: "Opens the order-confirmation gate (a person approves it), then the buyer's proforma invoice is "
-        + "issued at the supplier's confirmed price.",
+        + "issued at the supplier's confirmed price. After failed inspections the paid order goes on with this supplier instead.",
       reasonLabel: CALL_NOTE, minReason: 10, confirm: "Record confirmation", tone: "success",
     });
     if (r) await run("Confirmation recorded — approval requested", () => RelaysApi.confirmOrder(dealId, r.reason), refresh);
@@ -57,7 +57,8 @@ export function SupplierPhonePanel({ dealId }: { dealId: string }) {
   async function readyDate() {
     const r = await askReason({
       title: "Goods-ready date",
-      consequence: "The inspection is booked for this date (never sooner than the booking lead time).",
+      consequence: "The inspection is booked for this date (never sooner than the booking lead time). After faults during production it is the "
+        + "date the corrected goods can be checked.",
       reasonLabel: false, confirm: "Record date",
       fields: [
         { name: "date", label: "Goods ready on", type: "date", required: true },

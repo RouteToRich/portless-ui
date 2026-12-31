@@ -93,6 +93,12 @@ export interface ResumeResult { status_before: string; status: string; waiting_f
   failed_actions: { approval_id: string; action: string; error: string | null }[] }
 export interface Registration { kind: string; number: string; expires_on: string | null }
 
+/** Space on a ship, reserved before the goods are loaded (backend services/shield_link/space.py). */
+export interface ShipSpace {
+  held: boolean; carrier: string; booking_reference: string | null; booking_status: string | null; vessel: string | null;
+  voyage: string | null; etd: string | null; eta: string | null; given_back: string | null; tell_carrier: boolean; cancel_fee_usd: number | null;
+}
+
 export const RelaysApi = {
   resume: (dealId: string) => api.post<ResumeResult>(`/deals/${dealId}/resume`, {}).then((r) => r.data),
   retryApproval: (approvalId: string) =>
@@ -108,6 +114,13 @@ export const RelaysApi = {
   manualFreight: (dealId: string, body: { carrier: string; booking_reference: string; vessel?: string; voyage?: string;
     etd?: string; eta?: string; bill_of_lading?: string; container_numbers: string[]; cost_usd?: number; evidence: string }) =>
     api.post(`/shield-link/deals/${dealId}/freight/manual`, body).then((r) => r.data),
+  shipSpace: (dealId: string) => api.get<{ space: ShipSpace | null }>(`/shield-link/deals/${dealId}/space`).then((r) => r.data.space),
+  reserveSpace: (dealId: string, body: { carrier: string; booking_reference: string; vessel?: string; voyage?: string; etd?: string;
+    eta?: string; cost_usd?: number; evidence: string }) => api.post(`/shield-link/deals/${dealId}/space`, body).then((r) => r.data),
+  cancelSpace: (dealId: string, body: { reason: string; fee_usd?: number }) =>
+    api.post(`/shield-link/deals/${dealId}/space/cancel`, body).then((r) => r.data),
+  spaceFee: (dealId: string, body: { fee_usd: number; evidence: string }) =>
+    api.post(`/shield-link/deals/${dealId}/space/fee`, body).then((r) => r.data),
   recordPayout: (payoutId: string, body: { outcome: string; reference: string; reason: string }) =>
     api.post(`/escrow-guard/payouts/${payoutId}/record`, body).then((r) => r.data),
   clearHold: (dealId: string, code: string, reason: string, evidenceRef?: string) =>
@@ -197,7 +210,7 @@ export function useRelayRefresh(dealId: string) {
   const qc = useQueryClient();
   return () => {
     for (const key of ["deal", "supplier-commitment", "qc-records", "escrow-hold", "escrow-ledger", "approvals",
-      "packing", "cost-sheet", "deal-timeline", "deal-compliance", "dealmaker-documents", "shipment", "export-certificates", "bill-of-lading", "realisation"]) {
+      "packing", "cost-sheet", "deal-timeline", "deal-compliance", "dealmaker-documents", "shipment", "export-certificates", "bill-of-lading", "realisation", "ship-space"]) {
       qc.invalidateQueries({ queryKey: [key, dealId] });
     }
     qc.invalidateQueries({ queryKey: ["approvals"] });

@@ -1559,7 +1559,13 @@ export interface Tranche {
 /** Part of the buyer's money that goes back while the order goes on (services/escrow_guard/money_back.py). */
 export interface MoneyBack {
   money_back_id: string;
-  kind: "short_loaded" | "partly_bad";
+  /** failed_goods: the goods failed the final inspection again and the buyer chooses. */
+  kind: "short_loaded" | "partly_bad" | "failed_goods";
+  choice?: "lower_price" | "other_supplier" | "cancel" | null;
+  /** Another supplier was offered to the buyer. */
+  can_replace?: boolean;
+  /** The failed inspection; empty on the row for money already paid out before a cancellation. */
+  inspection?: string | null;
   status: "NEEDS_FACTS" | "ASKED" | "OFFERED" | "AGREED" | "PAYING" | "PAID" | "REFUSED" | "WITHDRAWN";
   amount: number;
   /** How much less the supplier is owed because of it. */

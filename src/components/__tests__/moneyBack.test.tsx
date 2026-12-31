@@ -75,6 +75,47 @@ describe("money back to the buyer", () => {
     expect(screen.queryByTestId("money-back")).toBeNull();
   });
 
+  const failed = (over: Partial<MoneyBack> = {}) => item({ kind: "failed_goods", inspection: "QC-2", can_replace: true, reason: "Moisture 16 %", ...over });
+
+  it("records what the buyer chose after the goods failed again", async () => {
+    show([failed({ status: "OFFERED" })]);
+    const text = screen.getByTestId("money-back-MB-1").textContent;
+    expect(text).toContain("failed the final inspection again");
+    expect(text).toContain("waiting for the buyer's choice");
+    expect(text).toContain("Moisture 16 %");
+    expect(screen.queryByText("Buyer accepts")).toBeNull();
+    fireEvent.click(screen.getByText("Record the buyer's choice"));
+    type("choice", "other_supplier"); why("by phone today"); confirm();
+    await posted("/MB-1/answer", { choice: "other_supplier", reason: "by phone today" });
+  });
+
+  it("offers only what is possible", () => {
+    show([failed({ status: "OFFERED", amount: 0, can_replace: false })]);
+    fireEvent.click(screen.getByText("Record the buyer's choice"));
+    const options = [...screen.getByTestId("reason-field-choice").querySelectorAll("option")].map((o) => o.value).filter(Boolean);
+    expect(options).toEqual(["cancel"]);
+  });
+
+  it("changes the lower price before the buyer hears of it", async () => {
+    show([failed()]);
+    fireEvent.click(screen.getByText("Change the lower price"));
+    type("supplier", "0"); why("we bear it"); confirm();
+    await posted("/MB-1/change", { reason: "we bear it", amount: undefined, supplier_amount: 0 });
+  });
+
+  it("keeps money that was paid out before a cancellation on the list until the bank transfer is recorded", async () => {
+    show([failed({ status: "AGREED", inspection: null, choice: "cancel" })]);
+    expect(screen.getByTestId("money-back-MB-1").textContent).toContain("still owed to the buyer");
+    fireEvent.click(screen.getByText("Record how it was paid"));
+    type("reference", "UTR-9"); why("seen in the bank account"); confirm();
+    await posted("/MB-1/record", { outcome: "bank", reference: "UTR-9", reason: "seen in the bank account" });
+  });
+
+  it("says what the buyer chose", () => {
+    expect(moneyBackText(failed({ status: "REFUSED", choice: "other_supplier" }))).toContain("another supplier");
+    expect(moneyBackText(failed({ status: "REFUSED", choice: "cancel" }))).toContain("cancels");
+  });
+
   it("has words for every state", () => {
     for (const status of ["NEEDS_FACTS", "ASKED", "OFFERED", "AGREED", "PAYING", "PAID", "REFUSED", "WITHDRAWN"] as const) {
       expect(moneyBackText(item({ status, paid_by: "bank" }))).not.toBe("");

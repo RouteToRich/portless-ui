@@ -21,7 +21,7 @@ export interface CostReport {
 
 export interface FreeDaysClock {
   tpo_id: string; kind: "demurrage" | "detention"; started_at: string; stopped_at: string | null;
-  days_used: number; free_days: number; days_left: number; stage: "ok" | "warning" | "running" | "stopped";
+  days_used: number; free_days: number; days_left: number; stage: "ok" | "warning" | "running" | "overdue" | "stopped";
   containers: number; cost_so_far_usd: number;
 }
 export interface Demurrage { deal_id: string; clocks: FreeDaysClock[]; attention: FreeDaysClock[] }

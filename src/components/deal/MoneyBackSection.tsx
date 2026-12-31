@@ -12,6 +12,11 @@ const OPEN = ["NEEDS_FACTS", "ASKED", "OFFERED", "AGREED", "PAYING"];
 
 /** Where one part of the money stands, in plain words. */
 export function moneyBackText(m: MoneyBack): string {
+  if (m.kind === "failed_goods") {
+    if (m.status === "OFFERED") return "waiting for the buyer's choice";
+    if (m.status === "REFUSED") return m.choice === "other_supplier" ? "the buyer wants another supplier" : "the buyer cancels the order";
+    if (m.status === "AGREED" && !m.inspection) return "still owed to the buyer";
+  }
   switch (m.status) {
     case "NEEDS_FACTS":
       return m.quantity_mt ? "waiting for the buyer's photos" : "waiting for the bad quantity and photos from the buyer";
@@ -33,9 +38,14 @@ export function moneyBackText(m: MoneyBack): string {
 }
 
 const title = (m: MoneyBack) =>
-  m.kind === "short_loaded"
+  m.kind === "failed_goods"
+    ? m.inspection ? "The goods failed the final inspection again" : "Paid out before the order was cancelled"
+    : m.kind === "short_loaded"
     ? `Less loaded: ${m.loaded_mt ?? "?"} of ${m.ordered_mt ?? "?"} MT`
     : `Bad goods: ${m.quantity_mt ?? "?"} of ${m.loaded_mt ?? "?"} MT`;
+
+/** The escrow is empty already: only our own account can return this. */
+const owed = (m: MoneyBack) => m.kind === "failed_goods" && !m.inspection;
 
 /** Money that goes back to the buyer while the order goes on: less loaded, or a part of the goods bad. */
 export function MoneyBackSection({ escrow, dealId, isStaff }: { escrow: EscrowRecord; dealId: string; isStaff: boolean }) {
@@ -94,14 +104,44 @@ export function MoneyBackSection({ escrow, dealId, isStaff }: { escrow: EscrowRe
     });
     if (r) await send("Answer recorded", `/${m.money_back_id}/answer`, { agrees, reason: r.reason });
   }
+  async function choose(m: MoneyBack) {
+    const r = await askReason({
+      title: "What did the buyer choose?",
+      consequence: `Lower price: ${fmtUSD(m.amount)} goes back now and these goods are shipped. Another supplier: this order ends and the next `
+        + "supplier is asked. Cancel: you are asked to approve the refund.",
+      reasonLabel: "How the buyer answered (who, when)", minReason: 5, confirm: "Record the choice", tone: "warning",
+      fields: [{ name: "choice", label: "Choice", type: "select", initial: "", required: true, options: [
+        { value: "", label: "Choose…" },
+        ...(m.amount > 0 ? [{ value: "lower_price", label: `These goods for ${fmtUSD(m.amount)} less` }] : []),
+        ...(m.can_replace ? [{ value: "other_supplier", label: "Goods from another supplier" }] : []),
+        { value: "cancel", label: "Cancel the order" },
+      ] }],
+    });
+    if (r) await send("Choice recorded", `/${m.money_back_id}/answer`, { choice: r.values.choice, reason: r.reason });
+  }
+  async function changePrice(m: MoneyBack) {
+    const r = await askReason({
+      title: "Change the lower price",
+      consequence: "The approval is asked again with these figures. Empty fields stay as they are.",
+      reasonLabel: "Why", minReason: 5, confirm: "Save",
+      fields: [
+        { name: "amount", label: `Less for the buyer (${escrow.currency})`, type: "number", placeholder: String(m.amount) },
+        { name: "supplier", label: `The supplier pays of it (${escrow.currency})`, type: "number", placeholder: String(m.supplier_amount) },
+      ],
+    });
+    if (r) {
+      await send("Changed: the approval is asked again", `/${m.money_back_id}/change`,
+        { reason: r.reason, amount: number(r.values.amount), supplier_amount: number(r.values.supplier) });
+    }
+  }
   async function record(m: MoneyBack) {
     const r = await askReason({
       title: `How did ${fmtUSD(m.amount)} go back?`,
       consequence: "Records what really happened; it sends no money. Check it at the provider or the bank first.",
       reasonLabel: "Note", minReason: 10, confirm: "Record",
       fields: [
-        { name: "outcome", label: "Result", type: "select", initial: "escrow", required: true, options: [
-          { value: "escrow", label: "Returned by the escrow provider" },
+        { name: "outcome", label: "Result", type: "select", initial: owed(m) ? "bank" : "escrow", required: true, options: [
+          ...(owed(m) ? [] : [{ value: "escrow", label: "Returned by the escrow provider" }]),
           { value: "bank", label: "Paid by bank transfer from our account" },
           { value: "not_paid", label: "Not paid" },
         ] },
@@ -129,17 +169,23 @@ export function MoneyBackSection({ escrow, dealId, isStaff }: { escrow: EscrowRe
               {moneyBackText(m)}
             </Badge>
           </div>
-          {m.supplier_amount > 0 && m.status !== "REFUSED" && m.status !== "WITHDRAWN" && (
+          {m.supplier_amount > 0 && (m.kind !== "failed_goods" || m.status === "PAID") && m.status !== "REFUSED" && m.status !== "WITHDRAWN" && (
             <p className="text-muted-foreground">The supplier gets {fmtUSD(m.supplier_amount)} less.</p>
           )}
-          {m.kind === "partly_bad" && <p className="text-muted-foreground break-words">{m.reason}</p>}
+          {m.kind !== "short_loaded" && <p className="text-muted-foreground break-words">{m.reason}</p>}
           {m.note && <p className="text-muted-foreground break-words">{m.note}</p>}
           {isStaff && (
             <div className="flex gap-2 flex-wrap pt-1">
               {m.kind === "partly_bad" && (m.status === "NEEDS_FACTS" || m.status === "ASKED") && (
                 <Button variant="outline" size="sm" className="h-7 text-[11px]" onClick={() => void change(m)}>Change figures</Button>
               )}
-              {m.status === "OFFERED" && (
+              {m.kind === "failed_goods" && m.status === "ASKED" && (
+                <Button variant="outline" size="sm" className="h-7 text-[11px]" onClick={() => void changePrice(m)}>Change the lower price</Button>
+              )}
+              {m.kind === "failed_goods" && m.status === "OFFERED" && (
+                <Button variant="outline" size="sm" className="h-7 text-[11px]" onClick={() => void choose(m)}>Record the buyer's choice</Button>
+              )}
+              {m.kind !== "failed_goods" && m.status === "OFFERED" && (
                 <>
                   <Button variant="success" size="sm" className="h-7 text-[11px]" onClick={() => void answer(m, true)}>Buyer accepts</Button>
                   <Button variant="outline" size="sm" className="h-7 text-[11px]" onClick={() => void answer(m, false)}>Buyer refuses</Button>

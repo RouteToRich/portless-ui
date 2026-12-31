@@ -259,12 +259,19 @@ function PayloadDetails({ action, payload }: { action: string; payload: Record<s
     rows.push({ label: "Reason", value: str(payload.reason) ?? "—" });
     rows.push({
       label: "Effect",
-      value: payload.money_back_id
+      value: payload.money_back_id && (payload.risk_flags as string[]).includes("failed_goods")
+        ? "sends the buyer the choices; money moves only after the buyer has chosen"
+        : payload.money_back_id
         ? `only ${fmtUSD(num("amount") ?? 0)} for this part; the order goes on`
         : payload.excess_only
         ? "returns only what the buyer paid above the invoice; the order goes on"
         : "returns the undisbursed balance to the buyer",
     });
+  }
+  if (action === "RESERVE_SHIP_SPACE") {
+    rows.push({ label: "Route", value: [str(payload.origin_port), str(payload.destination_port)].filter(Boolean).join(" → ") || "—" });
+    rows.push({ label: "Leaves about", value: str(payload.expected_departure_date) ?? "—" });
+    rows.push({ label: "Effect", value: "books the space now; the goods are loaded only after they passed the inspection" });
   }
   if (action === "SEND_INDICATIVE_OFFER") {
     const low = numv(payload.price_low_usd_per_mt);
@@ -611,7 +618,7 @@ export function HitlApprovalCard({
             </div>
 
             {/* Money / risk action details from the saga payload */}
-            <PayloadDetails action={approval.action} payload={approval.callback_payload ?? {}} />
+            <PayloadDetails action={approval.action} payload={{ ...approval.callback_payload, risk_flags: approval.risk_flags }} />
             {approval.deal_id && (
               <MoneyContext dealId={approval.deal_id} action={approval.action} payload={approval.callback_payload ?? {}} />
             )}

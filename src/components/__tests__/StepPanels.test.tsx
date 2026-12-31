@@ -21,7 +21,7 @@ vi.mock("@/api/hooks", async (orig) => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 import { CompliancePanel } from "@/components/deal/CompliancePanel";
-import { BuyerSaidPanel, canRetry, ManualFreightButton, NextStepCard, RecordPayoutButton } from "@/components/deal/StepPanels";
+import { BuyerSaidPanel, canRetry, ManualFreightButton, NextStepCard, RecordPayoutButton, ShipSpaceCard } from "@/components/deal/StepPanels";
 import { SupplierDocuments } from "@/components/directory/SupplierDocuments";
 import { ReasonDialogHost } from "@/components/ReasonDialog";
 import { RegistrationsCard } from "@/components/RegistrationsCard";
@@ -75,6 +75,40 @@ describe("carrying a deal forward from the console", () => {
     type("reason-field-by", "Ms Weber");
     confirm();
     await waitFor(() => expect(api.post).toHaveBeenCalledWith("/dealmaker/pi/PI-1/accept", { accepted_by: "Ms Weber", notes: "called us at noon and agreed" }));
+  });
+
+  const space = { held: true, carrier: "MAERSK", booking_reference: "BK-1", booking_status: null, vessel: "MSC AURORA", voyage: "12W", etd: "2027-02-01",
+    eta: null, given_back: null, tell_carrier: false, cancel_fee_usd: null };
+
+  it("reserves ship space by hand while the goods are not loaded", async () => {
+    api.get.mockResolvedValue({ data: { space: null } });
+    show(<ShipSpaceCard dealId="D1" waiting />);
+    fireEvent.click(await screen.findByText("Record space reserved elsewhere"));
+    await screen.findByTestId("reason-dialog");
+    type("reason-text", "forwarder mail"); type("reason-field-carrier", "Maersk"); type("reason-field-ref", "BK-1");
+    type("reason-field-etd", "2027-02-01");
+    confirm();
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/shield-link/deals/D1/space",
+      expect.objectContaining({ carrier: "Maersk", booking_reference: "BK-1", etd: "2027-02-01", evidence: "forwarder mail" })));
+  });
+
+  it("cancels ship space and records what the carrier charged", async () => {
+    api.get.mockResolvedValue({ data: { space } });
+    show(<ShipSpaceCard dealId="D1" waiting />);
+    fireEvent.click(await screen.findByText("Cancel the space"));
+    await screen.findByTestId("reason-dialog");
+    type("reason-text", "goods are late");
+    confirm();
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/shield-link/deals/D1/space/cancel", { reason: "goods are late", fee_usd: undefined }));
+    cleanup();
+    api.get.mockResolvedValue({ data: { space: { ...space, held: false, given_back: "the goods failed", tell_carrier: true, cancel_fee_usd: 50 } } });
+    show(<ShipSpaceCard dealId="D1" waiting={false} />);
+    expect((await screen.findByTestId("ship-space")).textContent).toContain("cancel this booking at the carrier yourself");
+    fireEvent.click(screen.getByText("Record the carrier's fee"));
+    await screen.findByTestId("reason-dialog");
+    type("reason-text", "invoice 77"); type("reason-field-fee", "150");
+    confirm();
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/shield-link/deals/D1/space/fee", { fee_usd: 150, evidence: "invoice 77" }));
   });
 
   it("records freight and a bank payment made outside PortLess", async () => {

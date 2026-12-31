@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 const STAGE_TONE: Record<string, "success" | "destructive" | "warning" | "outline" | "secondary"> = {
-  ok: "outline", warning: "warning", running: "destructive", stopped: "secondary",
+  ok: "outline", warning: "warning", running: "destructive", overdue: "destructive", stopped: "secondary",
 };
 
 /** Reference exchange rates (System Health): which currencies have a usable rate, record one. */

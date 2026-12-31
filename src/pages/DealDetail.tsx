@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { EscrowStatusChip } from "@/components/EscrowStatusChip";
 import { FreightStatusChip } from "@/components/FreightStatusChip";
 import { showsEscrow } from "@/lib/escrow";
-import { BuyerSaidPanel, ManualFreightButton, NextStepCard, RecordPayoutButton } from "@/components/deal/StepPanels";
+import { BuyerSaidPanel, ManualFreightButton, NextStepCard, RecordPayoutButton, ShipSpaceCard } from "@/components/deal/StepPanels";
 import { ExtendPiButton } from "@/components/deal/ExtendPiButton";
 import {
   ArrowLeft,
@@ -2662,6 +2662,7 @@ export function DealDetail() {
                 <><div className="flex flex-wrap gap-2"><ReorderButton dealId={dealId} /><StandingOrderButton dealId={dealId} quantityMt={deal.quantity_mt} /><AgreementButton dealId={dealId} quantityMt={deal.quantity_mt} /></div>
                   <AgreementsCard dealId={dealId} /></>)}
               {user?.is_portless && <SupplierPhonePanel dealId={dealId} />}
+              {user?.is_portless && <ShipSpaceCard dealId={dealId} waiting={deal?.status === "SUPPLIER_DISPATCH_READY"} />}
               {user?.is_portless && deal?.status === "QC_PASSED" && <div><ManualFreightButton dealId={dealId} /></div>}
               {user?.is_portless && <ExportCertificatesCard dealId={dealId} />}
               {user?.is_portless && <BillOfLadingCard dealId={dealId} />}
