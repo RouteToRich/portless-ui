@@ -22,6 +22,7 @@ import { FlagChips, ScanReportCard } from "@/pages/OpportunityRadar";
 import { ValidationBadge } from "@/components/ValidationBadge";
 import { ScreeningReviewCard } from "@/components/directory/ScreeningReviewCard";
 import { DuplicatesCard } from "@/components/directory/DuplicatesCard";
+import { CustomsRecordsDialog } from "@/components/directory/CustomsRecordsDialog";
 import { SupplierFormDialog, SupplierImportDialog } from "@/components/directory/ManualSupplierDialogs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ type Role = "buyer" | "supplier";
 
 const SOURCE_LABEL: Record<string, string> = {
   apify_company_search: "Web search",
+  customs_records: "US customs records",
   alibaba_rfq: "Alibaba API",
   eu_ted: "EU tender",
   indiamart: "IndiaMART",
@@ -619,6 +621,7 @@ export function BuyersSuppliers() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [customs, setCustoms] = useState(false);
   const clean = useCleanDirectory();
   const { user } = useAuth();
   const [worldwide, setWorldwide] = useState(getWorldwideSearch);
@@ -837,6 +840,10 @@ export function BuyersSuppliers() {
           <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setImporting(true)}>Import CSV</Button>
         </div>
       )}
+      {user?.is_portless && tab === "buyer" && (
+        <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => setCustoms(true)}>Import customs records</Button>
+      )}
+      {customs && <CustomsRecordsDialog onClose={() => setCustoms(false)} />}
       {adding && <SupplierFormDialog open onClose={() => setAdding(false)} />}
       <SupplierImportDialog open={importing} onClose={() => setImporting(false)} />
       <ScreeningReviewCard />

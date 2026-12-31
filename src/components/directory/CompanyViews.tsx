@@ -445,6 +445,18 @@ export function CompanyProfileSheet({ role, id, onClose }: { role: Role; id: str
               <SupplierDocuments id={c.id} documents={c.documents ?? []} verifiedAt={c.bank_verified_at} />
             )}
 
+            {role === "buyer" && (p.volume?.line || (c.current_suppliers?.length ?? 0) > 0) && (
+              <section className="rounded-lg border border-border bg-secondary/30 p-3 space-y-1 text-xs" data-testid="import-record">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">What it imports</p>
+                {p.volume?.line && <p>{p.volume.line.replace("customs_records", "customs records")}{c.last_import_date ? ` · last arrival ${c.last_import_date.slice(0, 10)}` : ""}</p>}
+                {p.volume?.potential?.next_order_due && <p>Next order expected around {p.volume.potential.next_order_due}</p>}
+                {(c.current_suppliers?.length ?? 0) > 0 && (
+                  <p className="text-muted-foreground">Buys now from {c.current_suppliers!.slice(0, 5).map((s) =>
+                    `${s.name}${s.country ? ` (${s.country})` : ""}`).join(", ")}</p>
+                )}
+              </section>
+            )}
+
             {/* Next actions */}
             <section className="rounded-lg border border-border bg-secondary/30 p-3 space-y-2">
               <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Next moves</p>

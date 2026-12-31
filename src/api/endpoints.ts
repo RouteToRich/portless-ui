@@ -2,6 +2,7 @@ import { api, authApi } from "./client";
 import type {
   DealProfit,
   AutomationCaseDetail,
+  CustomsImportReport,
   AutomationCaseRow,
   AutomationStatus,
   KillSwitchState,
@@ -344,6 +345,17 @@ export const CounterpartiesApi = {
       invalid: { row: number; name?: string | null; errors: string[] }[];
       created: { row: number; id: string; check: string }[]; checks_note?: string | null }>(
       "/trade-min/suppliers/import", csv, { params: { dry_run: dryRun }, headers: { "Content-Type": "text/csv" } }).then((r) => r.data),
+  /** US customs records (file or pasted table) → the real importers of the product, in the buyer list. */
+  importCustomsRecords: (body: Blob, p: { hsCode: string; product?: string | null; filename?: string;
+    company?: string; companyRole?: "supplier" | "importer" }) =>
+    api.post<CustomsImportReport>("/trade-min/buyers/customs-records", body, {
+      params: { hs_code: p.hsCode, product: p.product || undefined, filename: p.filename || undefined,
+        company: p.company || undefined, company_role: p.company ? p.companyRole : undefined },
+      headers: { "Content-Type": "application/octet-stream" }, timeout: 280_000 }).then((r) => r.data),
+  /** Website, e-mail and phone for imported companies that have none. */
+  customsContacts: (ids: string[]) =>
+    api.post<{ asked: number; found: number; error?: string }>("/trade-min/buyers/customs-records/contacts", { ids },
+      { timeout: 280_000 }).then((r) => r.data),
   /** Probable duplicate companies (same company e-mail domain, phone or name in one country). */
   duplicates: (role: "buyer" | "supplier") =>
     api.get<{ ids: string[]; names: string[]; reasons: string[]; keep_suggested: string }[]>(

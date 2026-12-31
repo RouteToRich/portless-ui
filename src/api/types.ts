@@ -1017,6 +1017,9 @@ export interface Counterparty {
   validation?: CounterpartyValidation | null;
   /** Data-quality flags from the scans: role_suspect, product_mismatch, name_from_domain. */
   flags?: string[];
+  /** Buyers, from uploaded customs records: last arrival and the exporters it buys from now. */
+  last_import_date?: string | null;
+  current_suppliers?: { name: string; country?: string | null; shipments?: number | null }[];
   /** Never written to again (replied "not interested", or set by staff). */
   do_not_contact?: boolean;
   dnc_reason?: string | null;
@@ -1088,8 +1091,24 @@ export interface CounterpartyAction {
   opportunity_id?: string;
 }
 
+/** What an upload of US customs records brought. */
+export interface CustomsImportReport {
+  added: number;
+  updated: number;
+  skipped: number;
+  importers: { id: string; name: string; new: boolean; annual_mt: number | null; shipments: number | null;
+    last_import: string | null; suppliers: { name: string; country?: string | null; shipments?: number | null }[];
+    email: string | null; do_not_contact: boolean }[];
+  /** Importers without an e-mail, biggest first, for the contact finder. */
+  find_contacts: string[];
+  period?: { from: string | null; to: string | null } | null;
+  note?: string | null;
+}
+
 export interface CounterpartyProfile {
   company: Counterparty;
+  /** How much it buys (import records or its own words). */
+  volume?: { line?: string | null; potential?: { annual_mt?: number | null; next_order_due?: string | null } | null } | null;
   engagements: CounterpartyEngagement[];
   /** Every e-mail with the company across its prospects and deals, newest first. */
   correspondence?: { deal_id: string; email_id: string; direction: string; address: string; subject: string;
