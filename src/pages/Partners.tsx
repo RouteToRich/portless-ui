@@ -18,8 +18,9 @@ const amber = "text-[#f5a623]";
 /** "AE, DE ; SA" → ["AE", "DE", "SA"] */
 export const splitList = (text: string) => text.split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean);
 
-export function licenceText(a: Pick<CustomsAgent, "licence" | "licence_valid_until">): { text: string; variant: "success" | "warning" | "destructive" } {
+export function licenceText(a: Pick<CustomsAgent, "licence" | "licence_valid_until" | "notice">): { text: string; variant: "success" | "warning" | "destructive" } {
   const { state, days_left } = a.licence;
+  if (state === "stopped") return { text: `licence ${a.notice?.status ?? "stopped"} by customs${a.notice?.since ? ` since ${a.notice.since}` : ""}`, variant: "destructive" };
   if (state === "no_date") return { text: "licence date missing", variant: "destructive" };
   if (state === "lapsed") return { text: `licence lapsed on ${a.licence_valid_until}`, variant: "destructive" };
   if (state === "soon") return { text: `licence ends in ${days_left} days`, variant: "warning" };

@@ -12,7 +12,10 @@ export interface CustomsAgent {
   phone: string | null;
   charges_per_shipment_usd: number | null;
   charges_per_container_usd: number | null;
-  licence: { state: "ok" | "soon" | "lapsed" | "no_date"; days_left: number | null };
+  licence: { state: "ok" | "soon" | "lapsed" | "no_date" | "stopped"; days_left: number | null };
+  /** What the customs office last published about the licence (Mumbai and Kolkata only). */
+  notice?: { status: string; since: string | null; url: string | null; stopped: boolean } | null;
+  notice_checked_at?: string | null;
   /** Which of PortLess's own papers the agent holds (it must, before it may file). */
   kyc: { sent: boolean; sent_on: string | null; authorisation_ref: string | null; missing_facts: string[]; resend_needed: boolean; ok: boolean };
 }

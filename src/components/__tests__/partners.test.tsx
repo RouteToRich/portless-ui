@@ -83,6 +83,8 @@ describe("customs agents", () => {
   it("words every licence state", () => {
     const text = (state: string, days_left: number | null) => licenceText({ licence: { state, days_left } as never, licence_valid_until: "2026-01-01" }).text;
     expect([text("ok", 90), text("lapsed", -3), text("no_date", null)]).toEqual(["licence until 2026-01-01", "licence lapsed on 2026-01-01", "licence date missing"]);
+    expect(licenceText({ licence: { state: "stopped", days_left: null }, licence_valid_until: "2030-01-01", notice: { status: "suspended", since: "2026-09-16", url: null, stopped: true } }).text)
+      .toBe("licence suspended by customs since 2026-09-16");
     expect(splitList(" ae, de ;\n sa,,")).toEqual(["ae", "de", "sa"]);
   });
 });
