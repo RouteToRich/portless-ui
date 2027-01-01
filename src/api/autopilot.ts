@@ -43,7 +43,9 @@ export interface Connection {
   webhook: { address: string | null; secret_name: string | null; secret_set: boolean; called_at: string | null; refused_at: string | null } | null;
   note: string | null; can_test: boolean;
   last_test: { ok: boolean; detail: string; at: string; by: string; seconds: number } | null;
-  state: "missing" | "refused" | "connected" | "untested";
+  /** connected: only the sign-in works; proven: a real order, payment or message went through. */
+  state: "missing" | "refused" | "connected" | "untested" | "proven";
+  working?: boolean; optional?: boolean; test_system?: boolean; used_at?: string | null; problem?: string | null;
 }
 export interface Connections { public_address: string | null; sandbox: boolean; providers: Connection[] }
 

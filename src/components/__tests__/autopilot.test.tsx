@@ -153,4 +153,18 @@ describe("connections", () => {
     await waitFor(() => expect(screen.getByTestId("connection-qima").textContent).toContain("403 bad account"));
     expect(api.post).toHaveBeenCalledWith("/health/connections/qima/test", {});
   });
+
+  it("is green only for what has really worked", async () => {
+    gives({ public_address: null, sandbox: false, providers: [
+      { ...row, id: "mail_in", state: "connected", working: true },
+      { ...row, id: "tazapay", state: "connected", working: false, test_system: true },
+      { ...row, id: "maersk", state: "proven", working: true, used_at: "2026-12-30T10:00:00Z" },
+      { ...row, id: "mail_out", state: "refused", working: false, problem: "the mailbox refused the sign-in" }] });
+    show(<ConnectionsCard />);
+    expect((await screen.findByTestId("connections")).textContent).toContain("2 of 4 needed ones working");
+    expect(screen.getByTestId("connection-tazapay").textContent).toContain("sign-in works, no real order yet");
+    expect(screen.getByTestId("connection-tazapay").textContent).toContain("their test system");
+    expect(screen.getByTestId("connection-maersk").textContent).toContain("Last real use");
+    expect(screen.getByTestId("connection-mail_out").textContent).toContain("the mailbox refused the sign-in");
+  });
 });

@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { AuditLogCard, WatchersCard } from "@/components/backoffice/BackOfficeCards";
 import { RegistrationsCard } from "@/components/RegistrationsCard";
-import { ConnectionsCard } from "@/components/ConnectionsCard";
+import { ConnectionsCard, usePartners } from "@/components/ConnectionsCard";
 import { TelegramCard } from "@/components/TelegramCard";
 import { DgftListCard, IndiaListsCard } from "@/components/deal/ComplianceCards";
 import { FxReferenceCard, PlatformCostsCard } from "@/components/OpsCards";
@@ -363,58 +363,57 @@ const SERVICE_ICONS: Record<string, string> = {
   exception_resolver: "🚨",
 };
 
+/** The outside firms a module works with: its own code can run while none of them is connected. */
+const MODULE_PARTNERS: Record<string, string[]> = {
+  escrow_guard: ["tazapay", "payoneer"],
+  shield_link: ["qima", "maersk"],
+  email_gateway: ["mail_in", "mail_out"],
+  email_processor: ["mail_in"],
+};
+
 interface ServiceCardProps {
   name: string;
   status: string;
+  /** Names of its partners that have not worked for real yet. */
+  waiting: string[];
 }
 
-function ServiceCard({ name, status }: ServiceCardProps) {
+function ServiceCard({ name, status, waiting }: ServiceCardProps) {
   const isOk = status === "ok";
+  const color = !isOk ? "#ff5d6c" : waiting.length ? "#f5a623" : "#2ec28a";
+  const Icon = !isOk ? XCircle : waiting.length ? AlertTriangle : CheckCircle2;
   // Gateway reports hyphenated keys (e.g. "trade-min"); our maps use underscores.
   const key = name.replace(/-/g, "_");
   const label = SERVICE_LABELS[key] ?? name.replace(/[_-]/g, " ");
   const emoji = SERVICE_ICONS[key] ?? "🔧";
 
   return (
-    <Card
-      className={cn(
-        "transition-all duration-200 hover:border-opacity-80",
-        isOk
-          ? "border-[#2ec28a]/20 hover:border-[#2ec28a]/40"
-          : "border-[#ff5d6c]/30 hover:border-[#ff5d6c]/50 bg-[#ff5d6c]/5"
-      )}
-    >
+    <Card data-testid={`module-${key}`} data-tone={!isOk ? "down" : waiting.length ? "partner" : "ok"}
+      style={{ borderColor: `${color}40`, background: isOk ? undefined : `${color}0d` }}>
       <CardContent className="flex items-center gap-3 pt-4 pb-4">
         {/* Status indicator */}
         <div className="relative shrink-0">
           <div
-            className={cn(
-              "w-10 h-10 rounded-xl flex items-center justify-center text-lg",
-              isOk ? "bg-[#2ec28a]/10" : "bg-[#ff5d6c]/10"
-            )}
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-lg"
+            style={{ background: `${color}1a` }}
           >
             {emoji}
           </div>
           <span
-            className={cn(
-              "absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-card",
-              isOk ? "bg-[#2ec28a]" : "bg-[#ff5d6c]"
-            )}
+            className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-card"
+            style={{ background: color }}
           />
         </div>
 
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold truncate">{label}</p>
           <p className="text-[10px] text-muted-foreground font-mono">{name}</p>
-        </div>
-
-        <div className="shrink-0">
-          {isOk ? (
-            <CheckCircle2 className="w-4 h-4 text-[#2ec28a]" />
-          ) : (
-            <XCircle className="w-4 h-4 text-[#ff5d6c]" />
+          {isOk && waiting.length > 0 && (
+            <p className="text-[10px]" style={{ color }}>Code runs. Not proven for real: {waiting.join(", ")}</p>
           )}
         </div>
+
+        <div className="shrink-0"><Icon className="w-4 h-4" style={{ color }} /></div>
       </CardContent>
     </Card>
   );
@@ -429,6 +428,12 @@ export function SystemHealth() {
   const totalCount = entries.length;
   const allOk = totalCount > 0 && okCount === totalCount;
   const gatewayOk = gateway.isSuccess && !gateway.isError;
+  const partners = usePartners();
+  const partnersOk = partners.known && partners.waiting.length === 0;
+  const waitingFor = (name: string) => {
+    const ids = MODULE_PARTNERS[name.replace(/-/g, "_")] ?? [];
+    return partners.waiting.filter((p) => ids.includes(p.id)).map((p) => p.name.replace(/ \(escrow\)| \(inspection\)| \(shipping\)| \(paying suppliers\)/, ""));
+  };
 
   return (
     <div className="space-y-4">
@@ -457,7 +462,7 @@ export function SystemHealth() {
       </div>
 
       {/* Summary bar */}
-      <div className="flex items-center gap-3 p-4 rounded-xl border border-border bg-popover">
+      <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl border border-border bg-popover">
         {/* Gateway */}
         <div className="flex items-center gap-2.5 pr-4 border-r border-border">
           <Wifi className={cn("w-4 h-4", gatewayOk ? "text-[#2ec28a]" : "text-[#ff5d6c]")} />
@@ -473,13 +478,22 @@ export function SystemHealth() {
         <div className="flex items-center gap-2.5 flex-1">
           <Server className={cn("w-4 h-4", allOk ? "text-[#2ec28a]" : "text-[#f5a623]")} />
           <div>
-            <p className="text-[10px] text-muted-foreground">Downstream Services</p>
+            <p className="text-[10px] text-muted-foreground">PortLess modules (our own code)</p>
             <p className="text-sm font-bold">
               <span className={allOk ? "text-[#2ec28a]" : "text-[#f5a623]"}>{okCount}</span>
-              <span className="text-muted-foreground font-normal"> / {totalCount} healthy</span>
+              <span className="text-muted-foreground font-normal"> / {totalCount} running</span>
             </p>
           </div>
         </div>
+
+        {/* Real partners: the firms that move goods and money, and the mailbox */}
+        {partners.known && (
+          <div data-testid="partners-summary"
+            className={cn("px-3 py-1.5 rounded-lg text-xs font-semibold border",
+              partnersOk ? "bg-[#2ec28a]/10 text-[#2ec28a] border-[#2ec28a]/30" : "bg-[#f5a623]/10 text-[#f5a623] border-[#f5a623]/30")}>
+            {partners.needed.length - partners.waiting.length} of {partners.needed.length} real partners working
+          </div>
+        )}
 
         {/* Overall status */}
         <div
@@ -496,13 +510,13 @@ export function SystemHealth() {
               allOk && gatewayOk ? "bg-[#2ec28a] animate-pulse" : "bg-[#f5a623]"
             )}
           />
-          {allOk && gatewayOk ? "All Systems Operational" : "Partial Degradation"}
+          {allOk && gatewayOk ? "The app is running" : "Part of the app is down"}
         </div>
       </div>
 
-      {/* Production readiness — which stubs / fallbacks the pipeline runs on */}
-      <ReadinessPanel />
+      {/* What has really worked comes first, then which settings and fallbacks the pipeline runs on */}
       <ConnectionsCard />
+      <ReadinessPanel />
       <TelegramCard />
       <RegistrationsCard />
       <DgftListCard />
@@ -550,21 +564,22 @@ export function SystemHealth() {
                 {entries
                   .filter(([, s]) => s !== "ok")
                   .map(([name, status]) => (
-                    <ServiceCard key={name} name={name} status={status} />
+                    <ServiceCard key={name} name={name} status={status} waiting={[]} />
                   ))}
               </div>
             </div>
           )}
 
           <div className="space-y-2">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-[#2ec28a]">
-              Healthy ({okCount})
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+              PortLess modules running ({okCount})
             </p>
+            <p className="text-[10px] text-muted-foreground">Amber: our code runs, but the outside firm it needs has not worked for real yet.</p>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
               {entries
                 .filter(([, s]) => s === "ok")
                 .map(([name, status]) => (
-                  <ServiceCard key={name} name={name} status={status} />
+                  <ServiceCard key={name} name={name} status={status} waiting={waitingFor(name)} />
                 ))}
             </div>
           </div>
