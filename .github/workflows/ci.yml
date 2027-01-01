@@ -32,6 +32,23 @@ jobs:
         continue-on-error: true
         run: npm audit --audit-level=high --omit=dev
 
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # every commit is read
+      - name: Secret scan (gitleaks, the free program itself; a find stops the build, its value is never printed)
+        run: |
+          curl -sSfL --retry 3 -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v$VERSION/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "$SHA256  /tmp/gitleaks.tgz" | sha256sum --check
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          /tmp/gitleaks git . --redact --no-banner --verbose
+        env:
+          VERSION: "8.30.1"
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+
   browser:
     # The same cases the backend runs, with this version of the console (needs nothing from this repository but the code).
     uses: RouteToRich/portless/.github/workflows/browser.yml@main
