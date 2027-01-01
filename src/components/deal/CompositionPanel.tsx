@@ -4,7 +4,7 @@ import { Boxes, Phone, Plus, RefreshCw } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { errorMessage } from "@/api/client";
 import { CompositionApi, useComposition } from "@/api/composition";
-import type { CompositionView, FirmOffer, LegStatus, SupplierLeg } from "@/api/composition";
+import type { CompositionView, ContainerChoice, FirmOffer, LegStatus, SupplierLeg } from "@/api/composition";
 import { useRelayRefresh } from "@/api/relays";
 import type { Deal, SupplierOffer } from "@/api/types";
 import { isProspect } from "@/lib/prospect";
@@ -104,7 +104,28 @@ function Offers({ side, view, act, dealId }:
   );
 }
 
-function Legs({ view, act, dealId }: { view: CompositionView; act: Act; dealId: string }) {
+const BOX: Record<string, string> = { "20DRY": "20 ft", "40DRY": "40 ft", "40HC": "40 ft high", "20RF": "20 ft cooled", "40RH": "40 ft cooled", LCL: "shared container" };
+const boxesInWords = (c: ContainerChoice) =>
+  Object.entries(c.boxes).map(([code, n]) => `${n} × ${BOX[code] ?? code}`).join(" + ");
+
+function Legs({ view, act, dealId, market }: { view: CompositionView; act: Act; dealId: string; market: string }) {
+  const live = view.legs.filter((l) => l.status === "proposed" || l.status === "requested" || l.status === "confirmed");
+  const { data: plan } = useQuery({
+    queryKey: ["deal", dealId, "containers", live.map((l) => `${l.leg_id}:${l.quantity_mt}`).join()],
+    queryFn: () => CompositionApi.containers(dealId), enabled: live.length > 1, staleTime: 600_000 });
+  async function sellRest(l: SupplierLeg) {
+    const r = await askReason({
+      title: `Find a buyer for ${qty(l.rest_mt)} more from ${l.company_name}`,
+      consequence: "Opens a new prospect with this supplier and writes to the known buyers of the product. This order is not changed. The supplier confirms its price again before anything is sold.",
+      reasonLabel: false, confirm: "Find a buyer", tone: "success",
+      fields: [{ name: "market", label: "Country to sell in (two letters)", initial: market, required: true }],
+    });
+    if (!r) return;
+    await act("New prospect opened", async () => {
+      const out = await CompositionApi.sellRest(dealId, l.leg_id, r.values.market);
+      toast.info(`${out.buyers} buyer${out.buyers === 1 ? "" : "s"} found`, { description: `Prospect ${out.deal_id}` });
+    });
+  }
   async function answer(l: SupplierLeg, yes: boolean) {
     const r = await askReason({
       title: `${l.company_name} ${yes ? "confirmed" : "cannot supply"} ${qty(l.quantity_mt)}`,
@@ -146,6 +167,8 @@ function Legs({ view, act, dealId }: { view: CompositionView; act: Act; dealId: 
         const can = legActions(l);
         const s = LEG_LABEL[l.status] ?? { label: l.status, variant: "secondary" as const };
         const stopped = l.status === "requested" && l.request_delivered === false;
+        const boxes = plan?.suppliers?.find((c) => c.leg_id === l.leg_id);
+        const more = (l.rest_mt ?? 0) > 0 && !l.rest_deal_id && (l.status === "requested" || l.status === "confirmed");
         return (
           <div key={l.leg_id} className="rounded-lg border border-border p-3 text-xs space-y-1.5" data-testid={`leg-${l.leg_id}`}>
             <div className="flex items-center gap-2 flex-wrap">
@@ -159,8 +182,12 @@ function Legs({ view, act, dealId }: { view: CompositionView; act: Act; dealId: 
               {l.loaded_mt != null && ` · loaded ${qty(l.loaded_mt)}`}
               {l.po_id && ` · paid ${l.paid_usd == null ? "unknown" : fmtUSD(l.paid_usd)}`}
             </p>
+            {boxes && Object.keys(boxes.boxes).length > 0 && l.loaded_mt == null && (
+              <p className="text-muted-foreground" data-testid="leg-containers">Cheapest containers: {boxesInWords(boxes)}, {fmtUSD(boxes.usd)} freight, {boxes.fill_pct} % full
+                {(boxes.fill_suggestion_mt ?? 0) > 0 && ` · room for ${qty(boxes.fill_suggestion_mt)} more at no extra freight`}</p>)}
+            {l.rest_deal_id && <p><Link className="text-primary underline" to={`/deals/${l.rest_deal_id}`}>A buyer for the rest is being looked for</Link></p>}
             {l.note && <p className="text-muted-foreground break-words">{l.note.replace(/^request not sent: /, "Reason: ")}</p>}
-            {(can.answer || can.poAck || can.cancel) && (
+            {(can.answer || can.poAck || can.cancel || more) && (
               <div className="flex flex-wrap gap-1.5">
                 {can.answer && <>
                   <Button size="sm" variant="outline" className={small} onClick={() => answer(l, true)}><Phone className="w-3 h-3" /> Said yes</Button>
@@ -168,6 +195,7 @@ function Legs({ view, act, dealId }: { view: CompositionView; act: Act; dealId: 
                   <Button size="sm" variant="outline" className={small} onClick={() => again(l)}>Send request again</Button>
                 </>}
                 {can.poAck && <Button size="sm" variant="outline" className={small} onClick={() => poAck(l)}>Accepted the PO</Button>}
+                {more && <Button size="sm" variant="outline" className={small} onClick={() => sellRest(l)}>Sell the other {qty(l.rest_mt)}</Button>}
                 {can.cancel && <Button size="sm" variant="ghost" className={small} onClick={() => cancel(l)}>Cancel quantity</Button>}
               </div>
             )}
@@ -306,7 +334,7 @@ export function CompositionPanel({ deal }: { deal: Deal }) {
             </div>
           </>
         )}
-        {view && view.legs.length > 0 && <Legs view={view} act={act} dealId={dealId} />}
+        {view && view.legs.length > 0 && <Legs view={view} act={act} dealId={dealId} market={deal.market ?? ""} />}
       </CardContent>
     </Card>
   );

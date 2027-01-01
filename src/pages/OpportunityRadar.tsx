@@ -19,6 +19,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { cn, countdown, fmtPct, fmtUSD, timeAgo } from "@/lib/utils";
+import { openable } from "@/lib/openable";
 import {
   useOpportunities,
   useScanOpportunities,
@@ -1345,7 +1346,8 @@ export function OpportunityRadar() {
                 return (
                   <Fragment key={opp.opportunity_id}>
                     <tr
-                      onClick={() => setExpandedId(isExpanded ? null : opp.opportunity_id)}
+                      {...openable(() => setExpandedId(isExpanded ? null : opp.opportunity_id))}
+                      aria-expanded={isExpanded}
                       className={cn("border-b border-border hover:bg-card transition-colors cursor-pointer",
                         isExpanded ? "bg-card" : idx % 2 === 0 ? "bg-transparent" : "bg-secondary/30")}
                     >

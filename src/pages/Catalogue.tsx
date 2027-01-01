@@ -23,6 +23,8 @@ interface Row {
   seller_profile: string;
   default_quantity_mt: string;
   min_order_mt: string;
+  container_mt: string;
+  reefer: boolean;
   active: boolean;
   notes: string;
 }
@@ -38,6 +40,8 @@ function toRow(p: ProductLine, i: number): Row {
     seller_profile: p.seller_profile ?? "",
     default_quantity_mt: p.default_quantity_mt != null ? String(p.default_quantity_mt) : "",
     min_order_mt: p.min_order_mt != null ? String(p.min_order_mt) : "",
+    container_mt: p.container_mt != null ? String(p.container_mt) : "",
+    reefer: p.container_type === "reefer",
     active: p.active,
     notes: p.notes ?? "",
   };
@@ -57,6 +61,8 @@ function fromRow(r: Row): ProductLine {
     seller_profile: r.seller_profile.trim() || null,
     default_quantity_mt: r.default_quantity_mt ? Number(r.default_quantity_mt) : null,
     min_order_mt: r.min_order_mt ? Number(r.min_order_mt) : null,
+    container_mt: r.container_mt ? Number(r.container_mt) : null,
+    container_type: r.reefer ? "reefer" : null,
     active: r.active,
     notes: r.notes.trim() || null,
   };
@@ -73,6 +79,8 @@ function emptyRow(): Row {
     seller_profile: "",
     default_quantity_mt: "",
     min_order_mt: "",
+    container_mt: "",
+    reefer: false,
     active: true,
     notes: "",
   };
@@ -252,7 +260,7 @@ export function Catalogue() {
                 key={r.key}
                 className={cn("rounded-lg border border-border p-3 space-y-2", !r.active && "opacity-60")}
               >
-                <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
+                <div className="grid grid-cols-2 md:grid-cols-7 gap-2">
                   <div className="space-y-1">
                     <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Product id</p>
                     <Input aria-label="Product id" value={r.product_id} onChange={(e) => update(r.key, { product_id: e.target.value })} placeholder="pepper" className="h-8 text-xs font-mono" />
@@ -272,6 +280,10 @@ export function Catalogue() {
                   <div className="space-y-1">
                     <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Min order MT</p>
                     <Input aria-label="Min order MT" type="number" value={r.min_order_mt} onChange={(e) => update(r.key, { min_order_mt: e.target.value })} placeholder="10" className="h-8 text-xs" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground" title="Light goods fill the box before they reach its weight, so each tonne pays more freight">MT in a 20' box</p>
+                    <Input aria-label="MT in a 20-foot box" type="number" value={r.container_mt} onChange={(e) => update(r.key, { container_mt: e.target.value })} placeholder="20" className="h-8 text-xs" />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -294,10 +306,14 @@ export function Catalogue() {
                     <Textarea value={r.notes} onChange={(e) => update(r.key, { notes: e.target.value })} className="min-h-[52px] text-xs" />
                   </div>
                 </div>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="flex items-center gap-2 text-xs">
                     <input type="checkbox" checked={r.active} onChange={(e) => update(r.key, { active: e.target.checked })} />
                     Active (scanned)
+                  </label>
+                  <label className="flex items-center gap-2 text-xs">
+                    <input type="checkbox" checked={r.reefer} onChange={(e) => update(r.key, { reefer: e.target.checked })} />
+                    Refrigerated
                   </label>
                   <Button
                     variant="ghost"

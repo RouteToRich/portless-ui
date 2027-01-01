@@ -150,6 +150,8 @@ export const SourcingApi = {
   quotes: (dealId: string) => api.get<QuoteRecord[]>(`/sourcing/deals/${dealId}/quotes`).then((r) => r.data),
 };
 
+export interface BoardSupplier { name: string; quantity_mt: number; state: string; problem: boolean }
+
 export const DealsApi = {
   /** Scans → prospects → interested → matched → PI → paid (counts, conversion, median days, cost). */
   funnel: (days = 90) => api.get<{
@@ -166,6 +168,8 @@ export const DealsApi = {
   boardMoney: () => api.get<Record<string, {
     sell_usd_per_mt?: number | null; sell_basis: string; buy_usd_per_mt?: number | null; buy_basis: string;
     quantity_mt?: number | null; profit_usd?: number | null; profit_basis: string;
+    /** Filled for an order with several suppliers. */
+    suppliers?: BoardSupplier[];
   }>>("/deals/board/money").then((r) => r.data),
   /** Supplier commitment: firm order request, PO acknowledgement, goods-ready date, facility address wait. */
   supplierCommitment: (dealId: string) =>

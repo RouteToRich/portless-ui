@@ -1757,7 +1757,7 @@ function DocumentsTab({ dealId }: { dealId: string }) {
               {contractRows.map((c) => (
                 <div
                   key={c.id}
-                  className="flex items-center justify-between gap-3 p-3 rounded-lg bg-secondary border border-border"
+                  className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg bg-secondary border border-border"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-[#28c2a0]/10 shrink-0">
@@ -1771,7 +1771,7 @@ function DocumentsTab({ dealId }: { dealId: string }) {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2">
                     {c.value != null && (
                       <span className="text-sm font-semibold">{fmtUSD(c.value)}</span>
                     )}
@@ -1815,7 +1815,7 @@ function DocumentsTab({ dealId }: { dealId: string }) {
               return (
                 <div
                   key={doc.document_id}
-                  className="flex items-center justify-between gap-3 p-3 rounded-lg bg-secondary border border-border"
+                  className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg bg-secondary border border-border"
                 >
                   <div className="flex items-center gap-3">
                     <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-[#4f8cff]/10">
@@ -1830,7 +1830,7 @@ function DocumentsTab({ dealId }: { dealId: string }) {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Badge
                       variant={
                         doc.status === "RENDERED" || doc.status === "generated"

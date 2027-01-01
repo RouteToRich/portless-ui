@@ -377,7 +377,7 @@ export function Prospects() {
             on the Deal Board once a buyer says yes and a supplier is chosen.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
         <PrearrangedTradeButton />
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />

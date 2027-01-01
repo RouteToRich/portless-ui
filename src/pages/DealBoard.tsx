@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Plus, Search, Filter, LayoutGrid, LayoutList } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Search, Filter, LayoutGrid, LayoutList } from "lucide-react";
 import { cn, fmtUSD, fmtPct, timeAgo } from "@/lib/utils";
 import type { Deal, DealStatus, QcStatus } from "@/api/types";
+import type { BoardSupplier } from "@/api/endpoints";
 import { useBoardMoney, useDeals } from "@/api/hooks";
 import { StatusBadge } from "@/components/StatusBadge";
 import { QueryState } from "@/components/QueryState";
@@ -13,7 +14,8 @@ import { QcStatusChip } from "@/components/QcStatusChip";
 import { EscrowStatusChip } from "@/components/EscrowStatusChip";
 import { FreightStatusChip } from "@/components/FreightStatusChip";
 import { showsEscrow } from "@/lib/escrow";
-import { Button } from "@/components/ui/button";
+import { openable } from "@/lib/openable";
+import { PrearrangedTradeButton } from "@/components/deal/ComplianceCards";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -79,6 +81,8 @@ function DealCardSkeleton() {
 
 interface DealCardProps {
   deal: Deal;
+  /** An order with several suppliers: where each one stands. */
+  suppliers?: BoardSupplier[];
   onClick: () => void;
 }
 
@@ -103,7 +107,7 @@ function CmsChip({ score }: { score: number }) {
   );
 }
 
-function DealCard({ deal, onClick }: DealCardProps) {
+export function DealCard({ deal, suppliers = [], onClick }: DealCardProps) {
   const buyer = deal.parties.find((p) => p.role === "buyer");
   const supplier = deal.parties.find((p) => p.role === "supplier");
   const sourcedCount = (deal.match_results ?? []).filter((m) => m.decision === "SOURCE").length;
@@ -112,7 +116,9 @@ function DealCard({ deal, onClick }: DealCardProps) {
 
   return (
     <div
-      onClick={onClick}
+      {...openable(onClick)}
+      role="link"
+      aria-label={`Open ${deal.deal_id}`}
       className={cn(
         "group bg-card border border-border rounded-lg p-3 cursor-pointer hover:border-primary/50 hover:bg-secondary/50 transition-all duration-150 space-y-2.5",
         qcDanger && "border-l-4 border-l-[#ff5d6c]"
@@ -202,9 +208,18 @@ function DealCard({ deal, onClick }: DealCardProps) {
       {(buyer || supplier) && (
         <div className="flex items-center gap-2 text-[10px] text-muted-foreground truncate">
           {buyer && <span className="truncate">{buyer.legal_name}</span>}
-          {buyer && supplier && <span className="text-border">↔</span>}
-          {supplier && <span className="truncate">{supplier.legal_name}</span>}
+          {buyer && supplier && suppliers.length === 0 && <span className="text-border">↔</span>}
+          {supplier && suppliers.length === 0 && <span className="truncate">{supplier.legal_name}</span>}
         </div>
+      )}
+      {suppliers.length > 0 && (
+        <ul className="text-[10px] text-muted-foreground space-y-0.5" data-testid="card-suppliers">
+          {suppliers.map((s, i) => (
+            <li key={i} className="flex justify-between gap-2">
+              <span className="truncate">{s.name} · {s.quantity_mt} MT</span>
+              <span className={cn("shrink-0", s.problem && "text-[#ff5d6c] font-semibold")}>{s.state}</span>
+            </li>))}
+        </ul>
       )}
     </div>
   );
@@ -214,7 +229,10 @@ export function DealBoard() {
   const navigate = useNavigate();
   const { data: deals, isLoading, isError, refetch } = useDeals();
   const { data: money } = useBoardMoney();
-  const [search, setSearch] = useState("");
+  const [params] = useSearchParams();
+  const asked = params.get("q") ?? "";  // from the search field in the top bar
+  const [search, setSearch] = useState(asked);
+  useEffect(() => setSearch(asked), [asked]);
   const [viewMode, setViewMode] = useState<"kanban" | "list">("kanban");
 
   const realDeals = (deals ?? []).filter((d) => !isProspect(d));
@@ -241,7 +259,7 @@ export function DealBoard() {
   return (
     <div className="flex flex-col gap-4 h-full">
       {/* Header */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-lg font-bold">Deal Board</h1>
           <p className="text-xs text-muted-foreground mt-0.5">
@@ -264,7 +282,7 @@ export function DealBoard() {
             )}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Search */}
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
@@ -280,6 +298,7 @@ export function DealBoard() {
           <div className="flex border border-border rounded-md overflow-hidden">
             <button
               onClick={() => setViewMode("kanban")}
+              aria-label="Show as board" aria-pressed={viewMode === "kanban"}
               className={cn(
                 "flex items-center justify-center w-8 h-8 transition-colors",
                 viewMode === "kanban"
@@ -291,6 +310,7 @@ export function DealBoard() {
             </button>
             <button
               onClick={() => setViewMode("list")}
+              aria-label="Show as list" aria-pressed={viewMode === "list"}
               className={cn(
                 "flex items-center justify-center w-8 h-8 transition-colors border-l border-border",
                 viewMode === "list"
@@ -302,9 +322,7 @@ export function DealBoard() {
             </button>
           </div>
 
-          <Button size="sm" className="h-8 gap-1.5 text-xs">
-            <Plus className="w-3.5 h-3.5" /> New Deal
-          </Button>
+          <PrearrangedTradeButton />
         </div>
       </div>
 
@@ -413,6 +431,7 @@ export function DealBoard() {
                       <DealCard
                         key={deal.deal_id}
                         deal={deal}
+                        suppliers={money?.[deal.deal_id]?.suppliers}
                         onClick={() => navigate(`/deals/${deal.deal_id}`)}
                       />
                     ))
@@ -469,7 +488,7 @@ export function DealBoard() {
                   return (
                     <tr
                       key={deal.deal_id}
-                      onClick={() => navigate(`/deals/${deal.deal_id}`)}
+                      {...openable(() => navigate(`/deals/${deal.deal_id}`))}
                       className={cn(
                         "border-b border-border cursor-pointer hover:bg-card transition-colors align-top",
                         idx % 2 === 0 ? "bg-transparent" : "bg-secondary/30",

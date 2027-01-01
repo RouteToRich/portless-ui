@@ -715,7 +715,7 @@ export function BuyersSuppliers() {
             {sourcesInfo && !sourcesInfo.apify.token_present && " · APIFY_TOKEN not set, so no new companies are found"}
           </p>
         </div>
-        <div className="flex items-center gap-2 self-start">
+        <div className="flex flex-wrap items-center gap-2 self-start">
         <Button
           variant="outline"
           size="sm"

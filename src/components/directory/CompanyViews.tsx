@@ -7,6 +7,7 @@ import {
   ShieldCheck, Sparkles, Star, TrendingUp,
 } from "lucide-react";
 import { cn, timeAgo } from "@/lib/utils";
+import { openable } from "@/lib/openable";
 import {
   useAddToProspect, useCompanyNotes, useContactPreference, useCounterpartyProfile, useDirectorySummary, useValidateCounterparty,
 } from "@/api/hooks";
@@ -146,10 +147,8 @@ export function CompanyCard({ role, c, onOpen }: { role: Role; c: Counterparty; 
         "group rounded-xl border bg-popover p-3.5 flex flex-col gap-2.5 transition-all hover:border-primary/50 hover:shadow-md cursor-pointer",
         c.do_not_contact ? "border-[#ff5d6c]/30 opacity-75" : "border-border",
       )}
-      onClick={onOpen}
+      {...openable(onOpen)}
       role="button"
-      tabIndex={0}
-      onKeyDown={(e) => e.key === "Enter" && onOpen()}
     >
       <div className="flex items-start gap-3">
         <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#4f8cff]/25 to-[#28c2a0]/25 flex items-center justify-center text-sm font-bold shrink-0">

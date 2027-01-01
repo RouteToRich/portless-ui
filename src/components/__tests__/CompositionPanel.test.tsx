@@ -12,6 +12,7 @@ vi.mock("sonner", () => ({ toast }));
 
 import { CompositionPanel, legActions, offerChoices } from "@/components/deal/CompositionPanel";
 import { CombinationView, OtherCombinations } from "@/components/deal/CombinationView";
+import { DealCard } from "@/pages/DealBoard";
 import { ReasonDialogHost } from "@/components/ReasonDialog";
 
 const leg = (id: string, quantity: number) => ({ supplier_id: id, company_name: `${id} Mills`, quantity_mt: quantity,
@@ -46,6 +47,45 @@ beforeEach(() => {
   for (const t of Object.values(toast)) t.mockReset();
 });
 afterEach(cleanup);
+
+describe("the suppliers of one order", () => {
+  const share = (id: string, over = {}) => ({ leg_id: `LEG-${id}`, supplier_id: id, company_name: `${id} Mills`, quantity_mt: 60,
+    price_usd_per_mt: 500, status: "confirmed", rest_mt: 0, ...over });
+  const order = () => show(deal({ status: "PO_ISSUED", market: "AE", supplier_legs: [{ leg_id: "LEG-SA", status: "confirmed" }] }));
+  beforeEach(() => {
+    current = view({ legs: [share("SA", { rest_mt: 40 }), share("SB", { rest_deal_id: "D9", rest_mt: 30 }), share("SC", { status: "declined", rest_mt: 50 })], result: null });
+    api.get.mockImplementation(async (url: string) => ({ data: url.endsWith("/containers")
+      ? { usd: 3000, suppliers: [{ leg_id: "LEG-SA", boxes: { "20DRY": 2, "40HC": 1 }, usd: 3000, usd_per_mt: 50, fill_pct: 71, fill_suggestion_mt: 16 }] }
+      : current }));
+  });
+
+  it("names the cheapest containers of each supplier", async () => {
+    order();
+    expect((await screen.findByTestId("leg-containers")).textContent)
+      .toBe("Cheapest containers: 2 × 20 ft + 1 × 40 ft high, $3,000.00 freight, 71 % full · room for 16 MT more at no extra freight");
+  });
+
+  it("looks for a second buyer once, and only for a supplier that is still in", async () => {
+    api.post.mockResolvedValue({ data: { deal_id: "D7", buyers: 2, introductions: 1, quantity_mt: 40 } });
+    order();
+    fireEvent.click(await screen.findByText("Sell the other 40 MT"));
+    await screen.findByTestId("reason-dialog");
+    confirm();
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/deals/D1/legs/LEG-SA/sell-rest", { market: "AE" }));
+    expect(screen.queryByText("Sell the other 30 MT")).toBeNull();
+    expect(screen.queryByText("Sell the other 50 MT")).toBeNull();
+    expect(screen.getByText("A buyer for the rest is being looked for").getAttribute("href")).toBe("/deals/D9");
+  });
+
+  it("shows each supplier on the deal card", () => {
+    render(<DealCard deal={deal({ status: "PO_ISSUED", hs_code: "100630", created_at: new Date().toISOString(),
+      parties: [{ role: "buyer", legal_name: "Gulf Foods", country: "AE" }, { role: "supplier", legal_name: "SA Mills", country: "IN" }] })}
+      suppliers={[{ name: "SA Mills", quantity_mt: 60, state: "inspection failed", problem: true }, { name: "SB Mills", quantity_mt: 40, state: "order sent", problem: false }]}
+      onClick={() => {}} />, { wrapper: ({ children }) => <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider> });
+    expect(screen.getByTestId("card-suppliers").textContent).toBe("SA Mills · 60 MTinspection failedSB Mills · 40 MTorder sent");
+    expect(screen.queryByText("↔")).toBeNull();
+  });
+});
 
 describe("several suppliers for one buyer", () => {
   it("explains itself while off, and is switched on with a reason", async () => {

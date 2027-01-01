@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
   AlertTriangle,
@@ -84,6 +84,7 @@ const PAGE_TITLES: Record<string, string> = {
 
 export function AppLayout() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -157,7 +158,7 @@ export function AppLayout() {
         </div>
 
         {/* Nav */}
-        <nav className="flex flex-col gap-1 px-3 py-4 flex-1">
+        <nav className="flex flex-col gap-1 px-3 py-4 flex-1 min-h-0 overflow-y-auto scrollbar-thin">
           <p className="px-2 mb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
             Platform
           </p>
@@ -273,11 +274,16 @@ export function AppLayout() {
 
           <div className="flex-1" />
 
-          {/* Search (hidden on mobile) */}
+          {/* Search (hidden on mobile: the Deal Board has its own) */}
           <div className="relative hidden md:block w-48 lg:w-56">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
             <Input
-              placeholder="Search deals, approvals..."
+              placeholder="Search deals, press Enter"
+              aria-label="Search deals"
+              onKeyDown={(e) => {
+                const words = e.currentTarget.value.trim();
+                if (e.key === "Enter" && words) navigate(`/deals?q=${encodeURIComponent(words)}`);
+              }}
               className="pl-8 h-8 text-xs bg-secondary border-border"
             />
           </div>

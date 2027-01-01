@@ -1183,6 +1183,9 @@ export interface ProductLine {
   markets: string[];
   seller_profile?: string | null;
   default_quantity_mt?: number | null;
+  /** Tonnes of this product in a 20' box; light goods carry more freight per tonne. */
+  container_mt?: number | null;
+  container_type?: string | null;
   min_order_mt?: number | null;
   active: boolean;
   notes?: string | null;

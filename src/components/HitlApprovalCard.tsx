@@ -497,7 +497,7 @@ export function HitlApprovalCard({
       )}
     >
       {/* Header */}
-      <div className="flex items-start justify-between gap-3 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 p-4">
         <div className="flex items-center gap-2.5 flex-wrap">
           <div
             className={cn(
@@ -514,7 +514,7 @@ export function HitlApprovalCard({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+        <div className="flex items-center gap-2 flex-wrap">
           {fourEyes && (
             <Badge variant={remaining > 0 && isPending ? "destructive" : "secondary"} className="gap-1">
               <Users className="w-3 h-3" />

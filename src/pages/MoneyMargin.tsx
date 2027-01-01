@@ -488,7 +488,7 @@ export function MoneyMargin() {
           <Button variant="outline" size="sm" onClick={() => refetch()}>Retry</Button>
         </div>
       ) : (
-        <div className="rounded-xl border border-border overflow-hidden">
+        <div className="rounded-xl border border-border overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="bg-popover border-b border-border">
