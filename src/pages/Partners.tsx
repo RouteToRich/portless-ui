@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { FileCheck2, Ship } from "lucide-react";
+import { Boxes, FileCheck2, Ship } from "lucide-react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { errorMessage } from "@/api/client";
-import { PartnersApi, useCustomsAgents, useForwarders, type CustomsAgent, type Forwarder } from "@/api/partners";
+import { PartnersApi, useCustomsAgents, useForwarders, useSharedBookings, type CustomsAgent, type Forwarder, type SharedGroup, type SharedOffer } from "@/api/partners";
 import { askReason, type ReasonRequest } from "@/components/ReasonDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -175,12 +176,70 @@ function Forwarders() {
   );
 }
 
+const boxes = (b: Record<string, number>) => Object.entries(b).map(([code, n]) => `${n} × ${code}`).join(", ");
+
+export function savingText(o: Pick<SharedOffer, "saving_usd">): string {
+  if (o.saving_usd == null) return "not every order has a price of its own to compare";
+  if (o.saving_usd > 0) return `saves ${fmtUSD(o.saving_usd)}`;
+  return o.saving_usd < 0 ? `costs ${fmtUSD(-o.saving_usd)} more than apart` : "costs the same as apart";
+}
+
+/** Orders that go the same way in the same week: one booking, one price, every order in its own containers. */
+function SharedBookings() {
+  const q = useSharedBookings();
+  const act = useAct("shared-bookings");
+
+  const take = (g: SharedGroup, o: SharedOffer) => act({
+    title: `Ship ${g.orders.length} orders with ${o.forwarder} for ${fmtUSD(o.total_usd)}`, reasonLabel: false, confirm: "Take this price",
+    consequence: `The forwarder is asked to book ${g.orders.map((x) => `${x.deal_id} (${fmtUSD(o.per_order[x.deal_id])})`).join(", ")} on one ship. `
+      + "Each order keeps its own containers and bill of lading. The price holds only when all of them go.",
+  }, () => PartnersApi.chooseShared(g.group_id, o.forwarder_id), "The forwarder was told to book");
+
+  return (
+    <Card data-testid="shared-bookings">
+      <CardHeader>
+        <div className="flex items-center gap-2"><Boxes className="w-4 h-4 text-[#28c2a0]" /><CardTitle>Orders in one booking</CardTitle></div>
+        <p className="text-xs text-muted-foreground">Orders with the same ports whose ships are wanted within {q.data?.days ?? 7} days are priced together by your forwarders. No two orders share a container.</p>
+      </CardHeader>
+      <CardContent className="text-xs space-y-3">
+        {q.isLoading && <Skeleton className="h-10 w-full" />}
+        {q.isError && <p className={amber}>The list could not be read. <button className="underline" onClick={() => q.refetch()}>Try again</button></p>}
+        {q.data?.groups.length === 0 && <p className="text-muted-foreground">No orders can ship together now.</p>}
+        {q.data?.groups.map((g) => (
+          <div key={g.group_id} className="border-t border-border pt-3 first:border-0 first:pt-0 space-y-1" data-testid={`shared-${g.group_id}`}>
+            <p className="font-medium">{g.pol} → {g.pod} · ship from {g.leaves_from}</p>
+            {g.orders.map((o) => (
+              <p key={o.deal_id} className="text-muted-foreground break-words">
+                <Link className="underline" to={`/deals/${o.deal_id}`}>{o.deal_id}</Link> · {o.product} · {boxes(o.boxes)} · {o.alone_usd == null ? "no price alone yet" : `${fmtUSD(o.alone_usd)} alone`}
+              </p>
+            ))}
+            {g.fell_out.length > 0 && <p className={amber}>{g.fell_out.join(", ")} does not travel now: ask {g.chosen?.forwarder} whether the price of the others stays.</p>}
+            {g.chosen && <p>Given to {g.chosen.forwarder} for {fmtUSD(g.chosen.total_usd)}.</p>}
+            {!g.chosen && g.offers.length === 0 && (g.delivered
+              ? <p className="text-muted-foreground">Waiting for prices from {g.asked.join(", ")}.</p>
+              : <p className={amber}>The request reached no forwarder: check the mailbox on System Health.</p>)}
+            {!g.chosen && g.offers.map((o) => (
+              <div key={o.forwarder_id} className="flex flex-wrap items-center gap-2">
+                <span>{o.forwarder}: {fmtUSD(o.total_usd)}</span>
+                <Badge variant={(o.saving_usd ?? 0) > 0 ? "success" : "secondary"}>{savingText(o)}</Badge>
+                <span className="text-muted-foreground">{o.transit_days ? `${o.transit_days} days at sea · ` : ""}{o.valid_until ? `${o.valid ? "valid until" : "lapsed on"} ${o.valid_until}` : "no end date given"}</span>
+                <Button size="sm" variant="outline" className={`${small} ml-auto`} disabled={!o.valid} onClick={() => take(g, o)}>Take it for all</Button>
+              </div>
+            ))}
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
 /** Everyone outside who moves an order from the factory to the ship, on one page. */
 export function Partners() {
   return (
     <div className="space-y-4 max-w-4xl">
       <Agents />
       <Forwarders />
+      <SharedBookings />
     </div>
   );
 }

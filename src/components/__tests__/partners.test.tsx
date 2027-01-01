@@ -14,7 +14,7 @@ vi.mock("sonner", () => ({ toast }));
 import { TOKEN_KEY } from "@/api/client";
 import { useApprovalStream } from "@/api/hooks";
 import { ReasonDialogHost } from "@/components/ReasonDialog";
-import { Partners, licenceText, splitList } from "@/pages/Partners";
+import { Partners, licenceText, savingText, splitList } from "@/pages/Partners";
 
 const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const show = (el: ReactElement) => render(<QueryClientProvider client={client()}><MemoryRouter>{el}<ReasonDialogHost /></MemoryRouter></QueryClientProvider>);
@@ -28,8 +28,8 @@ const agent = {
   kyc: { sent: false, sent_on: null, authorisation_ref: null, missing_facts: [], resend_needed: false, ok: false },
 };
 const forwarder = { forwarder_id: "FWD-1", name: "Alpha Logistics", email: "rates@alpha.test", lanes: ["AE", "SA"], phone: null };
-const gives = (agents: unknown[], forwarders: unknown[]) =>
-  api.get.mockImplementation((path: string) => Promise.resolve({ data: path.includes("cha") ? { agents } : { forwarders } }));
+const gives = (agents: unknown[], forwarders: unknown[], groups: unknown[] = []) =>
+  api.get.mockImplementation((path: string) => Promise.resolve({ data: path.includes("cha") ? { agents } : path.includes("shared") ? { groups, days: 7 } : { forwarders } }));
 
 beforeEach(() => {
   for (const f of [...Object.values(api), ...Object.values(toast)]) f.mockReset();
@@ -139,5 +139,49 @@ describe("approval updates", () => {
     } finally {
       vi.useRealTimers(); vi.unstubAllGlobals(); localStorage.clear();
     }
+  });
+});
+
+describe("orders in one booking", () => {
+  const offer = { forwarder_id: "FWD-1", forwarder: "Alpha Logistics", total_usd: 3000, per_order: { "DEAL-A": 2000, "DEAL-B": 1000 }, valid_until: "2027-02-01", valid: true,
+    transit_days: 6, free_days: 14, sailing: null, saving_usd: 650 };
+  const group = { group_id: "SHIP-1", status: "asked", pol: "Mundra", pod: "Jebel Ali", leaves_from: "2027-01-20", asked: ["Alpha Logistics", "Beta"], delivered: 2, alone_usd: 3650,
+    orders: [{ deal_id: "DEAL-A", from: "2027-01-16", boxes: { "40HC": 2 }, product: "Rice", quantity_mt: 50, alone_usd: 2400 },
+      { deal_id: "DEAL-B", from: "2027-01-20", boxes: { "20GP": 1 }, product: "Chilli", quantity_mt: 12, alone_usd: null }],
+    offers: [offer], chosen: null, fell_out: [] };
+
+  it("takes the joint price for all of them", async () => {
+    gives([], [], [group]);
+    show(<Partners />);
+    const box = await screen.findByTestId("shared-SHIP-1");
+    for (const t of ["Mundra → Jebel Ali", "2 × 40HC", "$2,400", "no price alone yet", "saves $650", "valid until 2027-02-01"]) expect(box.textContent).toContain(t);
+    fireEvent.click(within(box).getByText("Take it for all"));
+    expect(document.body.textContent).toContain("DEAL-B ($1,000");
+    confirm();
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/deals/freight/shared/SHIP-1/choose/FWD-1", {}));
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+  });
+
+  it("offers no button for a lapsed price and says what it waits for", async () => {
+    gives([], [], [{ ...group, offers: [{ ...offer, valid: false }] }, { ...group, group_id: "SHIP-2", offers: [] }, { ...group, group_id: "SHIP-3", offers: [], delivered: 0 }]);
+    show(<Partners />);
+    expect((within(await screen.findByTestId("shared-SHIP-1")).getByText("Take it for all") as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("shared-SHIP-2").textContent).toContain("Waiting for prices from Alpha Logistics, Beta");
+    expect(screen.getByTestId("shared-SHIP-3").textContent).toContain("reached no forwarder");
+  });
+
+  it("shows who got it, and an order that fell out", async () => {
+    gives([], [], [{ ...group, status: "chosen", chosen: { forwarder_id: "FWD-1", forwarder: "Alpha Logistics", total_usd: 3000 }, fell_out: ["DEAL-B"] }]);
+    show(<Partners />);
+    const box = await screen.findByTestId("shared-SHIP-1");
+    expect(box.textContent).toContain("Given to Alpha Logistics");
+    expect(box.textContent).toContain("DEAL-B does not travel now");
+    expect(within(box).queryByText("Take it for all")).toBeNull();
+  });
+
+  it("says the saving in words", () => {
+    expect(savingText({ saving_usd: null })).toContain("not every order");
+    expect(savingText({ saving_usd: -50 })).toContain("more than apart");
+    expect(savingText({ saving_usd: 0 })).toContain("the same");
   });
 });

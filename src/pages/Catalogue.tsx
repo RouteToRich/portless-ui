@@ -173,7 +173,7 @@ export function Catalogue() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={scanNow} disabled={scan.isPending}>
             <Radar className={cn("w-3.5 h-3.5", scan.isPending && "animate-spin")} />
             {scan.isPending ? "Scanning…" : "Scan catalogue now"}

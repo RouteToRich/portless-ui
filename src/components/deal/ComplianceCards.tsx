@@ -67,7 +67,7 @@ export function DgftListCard() {
           onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={lookup}>Record a look-up</Button>
-          <Button size="sm" variant="ghost" className="h-7 text-[11px]" onClick={() => input.current?.click()}>
+          <Button size="sm" variant="ghost" className="h-auto min-h-7 max-w-full whitespace-normal text-left text-[11px]" onClick={() => input.current?.click()}>
             Upload CSV (name, iec, address, order_ref, notified_on)
           </Button>
         </div>
