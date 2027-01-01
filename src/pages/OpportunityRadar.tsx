@@ -551,6 +551,7 @@ const FLAG_INFO: Record<string, { label: string; tone: "warn" | "bad" | "good" |
   negative_margin: { label: "Loss at these prices", tone: "bad", hint: "The buyer price does not cover the landed cost" },
   india_cheaper_than_leader: { label: "India cheaper", tone: "good", hint: "India sells into this market below the leading other origin: lead with price in the introduction" },
   role_suspect: { label: "Looks like an Indian exporter", tone: "bad", hint: "Indian legal form, domain, phone or 'exporter from India' text: not an importer in the market. Kept out of matching and outreach" },
+  not_a_trader: { label: "Not a trader", tone: "bad", hint: "A trade fair, portal, directory or association, not a company that buys or sells. Kept out of matching and outreach" },
   product_mismatch: { label: "Other product", tone: "warn", hint: "The supplier's own site names another product, not this one" },
   name_from_domain: { label: "Name from website", tone: "info", hint: "The company name was read from its website address" },
   wrong_market: { label: "Other country", tone: "warn", hint: "Found when searching this market, but the company is based in another country" },
