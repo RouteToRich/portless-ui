@@ -19,6 +19,14 @@ export interface CostReport {
   apify_budget: { runs_today: number; max_runs_per_day: number | null } | null; note: string;
 }
 
+export interface PartnerCalls { calls: number; failed: number; rejected: number; failed_pct: number }
+export interface PartnerErrorsRow {
+  kind: "http" | "llm" | "webhook" | "mail"; name: string; about: string; last_24h: PartnerCalls;
+  days: (PartnerCalls & { day: string })[]; last_error: string | null; last_error_at: string | null;
+  last_ok_at: string | null; failing_now: boolean;
+}
+export interface PartnerErrors { days: number; partners: PartnerErrorsRow[] }
+
 export interface FreeDaysClock {
   tpo_id: string; kind: "demurrage" | "detention"; started_at: string; stopped_at: string | null;
   days_used: number; free_days: number; days_left: number; stage: "ok" | "warning" | "running" | "overdue" | "stopped";
@@ -39,6 +47,7 @@ export const OpsApi = {
   recordFx: (body: { currency: string; rate: number; source: string }) => api.post<FxRate>("/deals/fx/reference", body).then((r) => r.data),
   refreshFx: () => api.post<{ ok: boolean; recorded: string[]; reason?: string }>("/deals/fx/reference/refresh", {}).then((r) => r.data),
   costs: (days = 30) => api.get<CostReport>(`/health/costs?days=${days}`).then((r) => r.data),
+  partnerErrors: (days = 7) => api.get<PartnerErrors>(`/health/errors?days=${days}`).then((r) => r.data),
   demurrage: (dealId: string) => api.get<Demurrage>(`/shield-link/deals/${dealId}/demurrage`).then((r) => r.data),
   emptyReturned: (dealId: string, body: { returned_at?: string; evidence?: string }) =>
     api.post(`/shield-link/deals/${dealId}/empty-returned`, body).then((r) => r.data),
@@ -53,6 +62,8 @@ export const OpsApi = {
 
 export const useFxReference = () => useQuery({ queryKey: ["fx-reference"], queryFn: OpsApi.fxReference });
 export const useCosts = (days = 30) => useQuery({ queryKey: ["platform-costs", days], queryFn: () => OpsApi.costs(days) });
+export const usePartnerErrors = (days = 7) =>
+  useQuery({ queryKey: ["partner-errors", days], queryFn: () => OpsApi.partnerErrors(days), refetchInterval: 300_000 });
 export const useDemurrage = (dealId: string) => useQuery({ queryKey: ["demurrage", dealId], queryFn: () => OpsApi.demurrage(dealId) });
 export const useInterest = (dealId: string) => useQuery({ queryKey: ["escrow-interest", dealId], queryFn: () => OpsApi.interest(dealId) });
 export const useSupplierPerformance = (id: string | null, enabled = true) =>

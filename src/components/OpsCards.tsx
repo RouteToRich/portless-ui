@@ -1,9 +1,10 @@
+import { useState } from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { Anchor, BadgeDollarSign, Coins, Gauge, MessageCircle, Repeat } from "lucide-react";
-import { cn, fmtUSD } from "@/lib/utils";
+import { Activity, Anchor, BadgeDollarSign, Coins, Gauge, MessageCircle, Repeat } from "lucide-react";
+import { cn, fmtUSD, timeAgo } from "@/lib/utils";
 import { errorMessage } from "@/api/client";
-import { OpsApi, useCosts, useDemurrage, useFxReference, useInterest, useSupplierPerformance } from "@/api/ops";
+import { OpsApi, useCosts, useDemurrage, useFxReference, useInterest, usePartnerErrors, useSupplierPerformance } from "@/api/ops";
 import { askReason } from "@/components/ReasonDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -90,6 +91,61 @@ export function PlatformCostsCard() {
           {data.apify_budget?.max_runs_per_day != null && <span>Apify today {data.apify_budget.runs_today} / {data.apify_budget.max_runs_per_day}</span>}
         </div>
         <p className="text-muted-foreground">{data.note}{Object.keys(data.fixed_monthly).length === 0 ? " Fixed costs: set COST_FIXED_MONTHLY_USD." : ""}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** What failed between PortLess and each partner: the last 24 hours, each of the last days, the last error (System Health). */
+export function PartnerErrorsCard() {
+  const { data, isError } = usePartnerErrors(7);
+  const [all, setAll] = useState(false);
+  if (!data && !isError) return null;
+  const rows = data?.partners ?? [];
+  const failing = rows.filter((p) => p.failing_now);
+  const troubled = rows.filter((p) => p.failing_now || p.days.some((d) => d.failed > 0));
+  const shown = all ? rows : troubled;
+  return (
+    <Card data-testid="partner-errors" className={cn(failing.length > 0 && "border-[#ff5d6c]/40")}>
+      <CardContent className="p-3 space-y-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-medium"><Activity className="w-4 h-4" /> Calls that failed · last {data?.days ?? 7} days</div>
+          {rows.length > troubled.length && (
+            <Button size="sm" variant="ghost" className="h-7 text-[11px]" onClick={() => setAll(!all)}>
+              {all ? "Only with failures" : `Show all ${rows.length}`}
+            </Button>)}
+        </div>
+        {isError ? <p className="text-[#f5a623]">The counts could not be read.</p>
+          : rows.length === 0 ? <p className="text-muted-foreground">No partner has been called yet.</p>
+          : troubled.length === 0 && <p className="text-[#2ec28a]">Every partner that was called has answered.</p>}
+        {shown.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full tabular-nums">
+              <thead className="text-left text-muted-foreground">
+                <tr><th className="py-1 pr-3 font-normal">Partner</th><th className="py-1 pr-3 font-normal">Failed, 24 hours</th>
+                  <th className="py-1 pr-3 font-normal">Each day</th><th className="py-1 font-normal">Last error</th></tr>
+              </thead>
+              <tbody>
+                {shown.map((p) => (
+                  <tr key={`${p.kind}-${p.name}`} className="border-t border-border/50" data-testid="partner-errors-row">
+                    <td className="py-1.5 pr-3">{p.name}{p.about && <span className="text-muted-foreground"> · {p.about}</span>}
+                      {p.failing_now && <Badge variant="destructive" className="ml-1.5 text-[10px]">failing now</Badge>}</td>
+                    <td className="py-1.5 pr-3 whitespace-nowrap">
+                      {p.last_24h.calls === 0 ? "not called" : `${p.last_24h.failed} of ${p.last_24h.calls} (${p.last_24h.failed_pct} %)`}
+                      {p.last_24h.rejected > 0 && <span className="text-muted-foreground"> · {p.last_24h.rejected} not accepted</span>}</td>
+                    <td className="py-1.5 pr-3">
+                      <div className="flex items-end gap-0.5 h-4" role="img"
+                        aria-label={`Failed per day: ${p.days.map((d) => `${d.day} ${d.failed} of ${d.calls}`).join(", ")}`}>
+                        {p.days.map((d) => (
+                          <span key={d.day} title={`${d.day}: ${d.failed} of ${d.calls} failed`}
+                            className={cn("w-2 rounded-sm", d.calls === 0 ? "bg-border" : d.failed === 0 ? "bg-[#2ec28a]/60" : "bg-[#ff5d6c]")}
+                            style={{ height: d.failed === 0 ? 3 : Math.max(5, Math.round(d.failed_pct * 0.16)) }} />))}
+                      </div></td>
+                    <td className="py-1.5 text-muted-foreground">{p.last_error ? `${p.last_error}${p.last_error_at ? `, ${timeAgo(p.last_error_at)}` : ""}` : "none"}</td>
+                  </tr>))}
+              </tbody>
+            </table>
+          </div>)}
       </CardContent>
     </Card>
   );

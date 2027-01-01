@@ -19,7 +19,7 @@ import { RegistrationsCard } from "@/components/RegistrationsCard";
 import { ConnectionsCard, usePartners } from "@/components/ConnectionsCard";
 import { TelegramCard } from "@/components/TelegramCard";
 import { DgftListCard, IndiaListsCard } from "@/components/deal/ComplianceCards";
-import { FxReferenceCard, PlatformCostsCard } from "@/components/OpsCards";
+import { FxReferenceCard, PartnerErrorsCard, PlatformCostsCard } from "@/components/OpsCards";
 const CATEGORY_LABELS: Record<string, string> = {
   persistence: "Persistence",
   bus: "Event bus",
@@ -516,6 +516,7 @@ export function SystemHealth() {
 
       {/* What has really worked comes first, then which settings and fallbacks the pipeline runs on */}
       <ConnectionsCard />
+      <PartnerErrorsCard />
       <ReadinessPanel />
       <TelegramCard />
       <RegistrationsCard />

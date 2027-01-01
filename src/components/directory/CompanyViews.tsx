@@ -168,6 +168,9 @@ export function CompanyCard({ role, c, onOpen }: { role: Role; c: Counterparty; 
       <div className="flex items-center gap-1.5 flex-wrap">
         <StageChip stage={c.relationship?.stage} />
         <ValidationBadge v={c.validation} />
+        {(c.validation?.import_refusals?.length ?? 0) > 0 && (
+          <Badge variant="destructive" className="text-[9px] h-4 px-1.5" title={c.validation!.import_refusals!.join("\n")}>
+            {c.validation!.import_refusals!.length} refused abroad</Badge>)}
         {isNew && <Badge variant="info" className="text-[9px] h-4 px-1.5 gap-0.5"><Sparkles className="w-2.5 h-2.5" />new</Badge>}
         {hot && <Badge variant="warning" className="text-[9px] h-4 px-1.5 gap-0.5"><Flame className="w-2.5 h-2.5" />hot</Badge>}
         {c.do_not_contact && <Badge variant="destructive" className="text-[9px] h-4 px-1.5 gap-0.5"><Ban className="w-2.5 h-2.5" />do not contact</Badge>}

@@ -641,6 +641,8 @@ export interface CounterpartyValidation {
   phone?: string | null;
   phone_e164?: string | null;
   whatsapp?: string | null;
+  import_refusals?: string[];
+  export_board?: "listed" | "not_listed" | "unchecked" | null;
   checked_at?: string | null;
 }
 

@@ -20,6 +20,8 @@ export function ValidationBadge({ v, className }: { v?: CounterpartyValidation |
         ...(v.gst ? [`GST: ${v.gst}`] : []),
         ...(v.iec ? [`IEC: ${v.iec}`] : []),
         ...(v.dgft_denied ? [`DGFT denied list: ${v.dgft_denied}`] : []),
+        ...(v.export_board ? [`APEDA exporter list: ${v.export_board.replace("_", " ")}`] : []),
+        ...(v.import_refusals?.length ? ["Refused abroad:", ...v.import_refusals.map((r) => `• ${r}`)] : []),
         ...(v.reasons.length ? ["", ...v.reasons.map((r) => `• ${r}`)] : []),
         ...(v.checked_at ? ["", `Checked ${new Date(v.checked_at).toLocaleString()}`] : []),
       ]
