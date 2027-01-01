@@ -30,6 +30,7 @@ import { useAuth } from "@/lib/auth";
 import { useApprovals, useGatewayHealth } from "@/api/hooks";
 import { KillSwitch } from "@/components/KillSwitch";
 import { AutomationToggle } from "@/components/AutomationToggle";
+import { TestSystemLine } from "@/components/TestSystemLine";
 import { AUTOMATION_AVAILABLE, useAutomationMode } from "@/lib/automationMode";
 import { useWakeWatchers } from "@/lib/wakeWatchers";
 import { FlaskConical } from "lucide-react";
@@ -341,6 +342,7 @@ export function AppLayout() {
           </Badge>
         </header>
 
+        <TestSystemLine />
         {automationOn && user?.is_portless && (
           <div role="status" className="px-4 lg:px-6 py-1.5 text-xs font-medium bg-[rgba(245,166,35,0.15)] text-[#f5a623] border-b border-[rgba(245,166,35,0.4)]">
             Automation mode: every page shows the portless_automation database. Nothing here touches live data or e-mails anyone.

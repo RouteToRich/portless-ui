@@ -98,7 +98,7 @@ export const OrganizationsApi = {
 };
 
 export const HealthApi = {
-  gateway: () => api.get<{ status: string; service: string }>("/health").then((r) => r.data),
+  gateway: () => api.get<{ status: string; service: string; test_system?: boolean }>("/health").then((r) => r.data),
   downstream: () => api.get<DownstreamHealth>("/health/downstream").then((r) => r.data),
   // Production readiness gate (shared/readiness.py): every stub / fallback the
   // pipeline is currently running on, ok / warn / fail per check.

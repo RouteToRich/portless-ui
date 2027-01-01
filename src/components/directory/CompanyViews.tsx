@@ -11,7 +11,7 @@ import { openable } from "@/lib/openable";
 import {
   useAddToProspect, useCompanyNotes, useContactPreference, useCounterpartyProfile, useDirectorySummary, useValidateCounterparty,
 } from "@/api/hooks";
-import type { Counterparty, CounterpartyEvent, DirectoryRoleSummary } from "@/api/types";
+import type { CompanyRelation, Counterparty, CounterpartyEvent, DirectoryRoleSummary } from "@/api/types";
 import { useAuth } from "@/lib/auth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -378,6 +378,27 @@ function NotesSection({ role, company }: { role: Role; company: Counterparty }) 
 }
 
 /** The company's profile as a side panel: facts, score basis, actions, prospects, timeline. */
+const SAYS: Record<CompanyRelation["kind"], string> = {
+  buys: "buys", wants: "wants to buy", sells: "sells", makes: "makes", stopped: "stopped",
+  supplies: "supplies", buys_from: "buys from", holds: "holds",
+};
+
+/** What the company wrote about its own business; the full sentence under each line. */
+export function OwnWords({ relations }: { relations?: CompanyRelation[] }) {
+  if (!relations?.length) return null;
+  return (
+    <section className="rounded-lg border border-border bg-secondary/30 p-3 space-y-1.5 text-xs" data-testid="own-words">
+      <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">In its own words</p>
+      {[...relations].reverse().slice(0, 8).map((r) => (
+        <div key={`${r.kind}-${r.what}`}>
+          <p>{SAYS[r.kind] ?? r.kind} <span className="font-medium">{r.what}</span>{r.hs_code ? ` (HS ${r.hs_code})` : ""} · {timeAgo(r.at)}</p>
+          <p className="text-muted-foreground break-words">“{r.sentence}”</p>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export function CompanyProfileSheet({ role, id, onClose }: { role: Role; id: string | null; onClose: () => void }) {
   const { data: p, isLoading } = useCounterpartyProfile(role, id);
   const add = useAddToProspect();
@@ -458,6 +479,8 @@ export function CompanyProfileSheet({ role, id, onClose }: { role: Role; id: str
                 )}
               </section>
             )}
+
+            <OwnWords relations={c.relations} />
 
             {/* Next actions */}
             <section className="rounded-lg border border-border bg-secondary/30 p-3 space-y-2">

@@ -968,6 +968,15 @@ export interface ScreeningReview {
 }
 
 // A staff note on a company, optionally with a follow-up date (company_notes.py).
+export interface CompanyRelation {
+  kind: "buys" | "wants" | "sells" | "makes" | "stopped" | "supplies" | "buys_from" | "holds";
+  what: string;
+  sentence: string;
+  hs_code?: string;
+  source?: string;
+  at: string;
+}
+
 export interface CompanyNote {
   note_id: string;
   text: string;
@@ -1029,6 +1038,8 @@ export interface Counterparty {
   // Staff decisions on a sanctions "review" result (audit trail, oldest first).
   screening_reviews?: ScreeningReview[];
   notes?: CompanyNote[];
+  /** What the company said about itself in its e-mails and our notes, each with the sentence it stands on. */
+  relations?: CompanyRelation[];
   /** Facts staff entered for a supplier added by hand (source "manual"). */
   manual?: Record<string, unknown> | null;
   /** Where PortLess stands with the company across every prospect and deal. */

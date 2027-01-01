@@ -12,7 +12,11 @@ import { isAutomationMode } from "@/lib/automationMode";
 //
 // No absolute URL reaches the bundle, so there is no CORS to configure. The one
 // exception is the approvals SSE stream — see hooks.ts::useApprovalStream.
-export const API_BASE_PATH = "/api";
+//
+// A second console for the test system (docs/operations/TEST_SYSTEM.md in the
+// backend repository) names its own backend in VITE_API_BASE_URL and talks to it
+// directly; that backend's FRONTEND_URL must allow the console's address.
+export const API_BASE_PATH = (import.meta.env.VITE_API_BASE_URL ?? "").trim().replace(/\/+$/, "") || "/api";
 
 export const TOKEN_KEY = "portless_token";
 export const USER_KEY = "portless_user";
