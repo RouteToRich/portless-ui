@@ -83,6 +83,13 @@ export interface BillOfLading {
   handover: { form: "original" | "telex_release" | "sea_waybill"; sent_on: string; courier: string | null; tracking: string | null;
     received_on: string | null } | null;
 }
+/** Cargo insurance of a shipment (backend shared/orchestration/cargo_cover.py). */
+export interface CargoInsurance {
+  declaration?: { certificate_no: string; insurer: string | null; sum_insured_usd: number | null; premium_usd?: number | null };
+  cover?: { channel: string; status: "declared" | "pending" | "waiting" | "failed" | "buying" | "insured"; booking_id?: string;
+    premium_usd?: number; limit_usd?: number; can_accept?: boolean; problem?: string | null };
+  arrangement: { needed: boolean; channel: string; not_ready: string | null; todo: string | null; sum_insured_usd: number | null };
+}
 export interface IndiaLists { current: boolean;
   lists: { key: string; label: string; count: number; read_at: string | null; problem: string | null }[] }
 export interface RealisationRow { shipping_bill_number: string | null; shipping_bill_date: string | null; currency: string;
@@ -183,6 +190,13 @@ export const RelaysApi = {
   recordCertificate: (dealId: string, body: { kind: string; number?: string; issued_on?: string;
     valid_until?: string; not_needed?: string; issuer?: string; evidence?: string }) =>
     api.post<ExportCertificates>(`/deals/${dealId}/export-certificates`, body).then((r) => r.data),
+  insurance: (dealId: string) => api.get<CargoInsurance>(`/deals/${dealId}/insurance`).then((r) => r.data),
+  arrangeInsurance: (dealId: string, maxPremiumUsd?: number) =>
+    api.post<NonNullable<CargoInsurance["cover"]>>(`/deals/${dealId}/insurance/arrange`, { max_premium_usd: maxPremiumUsd }).then((r) => r.data),
+  declareInsurance: (dealId: string, body: { certificate_no: string; insurer?: string; sum_insured_usd?: number; premium_usd?: number }) =>
+    api.post(`/deals/${dealId}/insurance/declaration`, body).then((r) => r.data),
+  insuranceCertificate: (dealId: string) =>
+    api.get(`/deals/${dealId}/insurance/certificate`, { responseType: "blob" }).then((r) => r.data as Blob),
   realisation: (dealId: string) =>
     api.get<{ shipping_bills: RealisationRow[] }>(`/deals/${dealId}/realisation`).then((r) => r.data),
   realisationOpen: () => api.get<RealisationRow[]>("/deals/realisation/open").then((r) => r.data),
@@ -200,6 +214,8 @@ export const useBillOfLading = (dealId: string) =>
   useQuery({ queryKey: ["bill-of-lading", dealId], queryFn: () => RelaysApi.billOfLading(dealId) });
 export const useExportCertificates = (dealId: string) =>
   useQuery({ queryKey: ["export-certificates", dealId], queryFn: () => RelaysApi.exportCertificates(dealId) });
+export const useCargoInsurance = (dealId: string) =>
+  useQuery({ queryKey: ["cargo-insurance", dealId], queryFn: () => RelaysApi.insurance(dealId) });
 export const useRealisation = (dealId: string) =>
   useQuery({ queryKey: ["realisation", dealId], queryFn: () => RelaysApi.realisation(dealId) });
 export const useRealisationOpen = () => useQuery({ queryKey: ["realisation-open"], queryFn: RelaysApi.realisationOpen });
@@ -210,7 +226,7 @@ export function useRelayRefresh(dealId: string) {
   const qc = useQueryClient();
   return () => {
     for (const key of ["deal", "supplier-commitment", "qc-records", "escrow-hold", "escrow-ledger", "approvals",
-      "packing", "cost-sheet", "deal-timeline", "deal-compliance", "dealmaker-documents", "shipment", "export-certificates", "bill-of-lading", "realisation", "ship-space"]) {
+      "packing", "cost-sheet", "deal-timeline", "deal-compliance", "dealmaker-documents", "shipment", "export-certificates", "bill-of-lading", "cargo-insurance", "realisation", "ship-space"]) {
       qc.invalidateQueries({ queryKey: [key, dealId] });
     }
     qc.invalidateQueries({ queryKey: ["approvals"] });

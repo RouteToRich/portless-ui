@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Anchor, FileCheck2, FileWarning, Landmark, ListChecks, ShieldAlert } from "lucide-react";
+import { Anchor, FileCheck2, FileWarning, Landmark, ListChecks, ShieldAlert, Umbrella } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn, fmtUSD } from "@/lib/utils";
 import { errorMessage } from "@/api/client";
 import {
-  RelaysApi, useBillOfLading, useDgftStatus, useExportCertificates, useIndiaLists, useRealisation, useRealisationOpen, useRelayRefresh,
+  RelaysApi, useBillOfLading, useCargoInsurance, useDgftStatus, useExportCertificates, useIndiaLists, useRealisation, useRealisationOpen, useRelayRefresh,
 } from "@/api/relays";
 import { askReason } from "@/components/ReasonDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -171,6 +171,88 @@ export function BillOfLadingCard({ dealId }: { dealId: string }) {
         ) : (
           <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={handOver}>Record the hand-over</Button>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Is this shipment insured, for how much, and what a person still has to do (deal page). */
+export function CargoInsuranceCard({ dealId }: { dealId: string }) {
+  const { data } = useCargoInsurance(dealId);
+  const refresh = useRelayRefresh(dealId);
+  const [busy, setBusy] = useState(false);
+  if (!data?.arrangement?.needed) return null;
+  const { declaration: paper, cover, arrangement } = data;
+  const price = cover?.premium_usd;
+  async function run(work: () => Promise<unknown>) {
+    setBusy(true);
+    try {
+      await work();
+    } catch (e) {
+      toast.error("Not done", { description: errorMessage(e) });
+    } finally {
+      setBusy(false);
+      refresh();
+    }
+  }
+  const arrange = (max?: number) => run(async () => {
+    const out = await RelaysApi.arrangeInsurance(dealId, max);
+    if (out.status === "insured") toast.success("Insured");
+    else if (out.status === "declared") toast.success("Sent to the insurer");
+    else toast.warning("Not insured yet", { description: out.problem ?? undefined });
+  });
+  async function accept() {
+    const r = await askReason({
+      title: `Buy the cover for ${fmtUSD(price)}`,
+      consequence: `${cover?.problem ? `${cover.problem}. ` : ""}The insurer is paid and the goods are insured for ${fmtUSD(arrangement.sum_insured_usd)}.`,
+      reasonLabel: false, confirm: "Buy", tone: "warning",
+    });
+    if (r) await arrange(price);
+  }
+  async function record() {
+    const r = await askReason({
+      title: "Record the insurance certificate", consequence: "The original bill of lading may go to the buyer once the other conditions are met.",
+      reasonLabel: false, confirm: "Record",
+      fields: [
+        { name: "number", label: "Certificate number", required: true },
+        { name: "insurer", label: "Insurer" },
+        { name: "premium", label: "What it cost (USD)", type: "number" },
+      ],
+    });
+    if (r) await run(async () => {
+      await RelaysApi.declareInsurance(dealId, { certificate_no: r.values.number, insurer: r.values.insurer || undefined,
+        sum_insured_usd: arrangement.sum_insured_usd ?? undefined, premium_usd: r.values.premium ? Number(r.values.premium) : undefined });
+      toast.success("Certificate recorded");
+    });
+  }
+  const download = () => run(async () => {
+    const url = URL.createObjectURL(await RelaysApi.insuranceCertificate(dealId));
+    Object.assign(document.createElement("a"), { href: url, download: `insurance-${dealId}.pdf` }).click();
+    URL.revokeObjectURL(url);
+  });
+  const small = { size: "sm" as const, variant: "outline" as const, className: "h-7 text-[11px]", disabled: busy };
+  return (
+    <Card data-testid="cargo-insurance" className={cn(!paper && "border-[#f5a623]/40")}>
+      <CardHeader>
+        <div className="flex items-center gap-2"><Umbrella className="w-4 h-4 text-[#4f8cff]" /><CardTitle>Cargo insurance</CardTitle></div>
+      </CardHeader>
+      <CardContent className="space-y-1.5 text-xs">
+        {paper ? (
+          <p className="text-[#2ec28a]">Insured{paper.sum_insured_usd ? ` for ${fmtUSD(paper.sum_insured_usd)}` : ""} · certificate {paper.certificate_no}
+            {paper.insurer ? ` · ${paper.insurer}` : ""}{paper.premium_usd != null ? ` · cost ${fmtUSD(paper.premium_usd)}` : ""}</p>
+        ) : (
+          <p className="text-[#f5a623]">No certificate yet for goods worth {fmtUSD(arrangement.sum_insured_usd)} insured. {arrangement.todo
+            ?? (arrangement.not_ready ? `To let this happen by itself: ${arrangement.not_ready}.` : "")}</p>
+        )}
+        <div className="flex gap-1 flex-wrap">
+          {!paper && cover?.can_accept && price != null && <Button {...small} onClick={accept}>Buy for {fmtUSD(price)}</Button>}
+          {!paper && !arrangement.not_ready && (
+            <Button {...small} onClick={() => arrange()}>
+              {cover?.booking_id ? "Ask the insurer again" : arrangement.channel === "redkik" ? "Ask for a price now" : cover?.status === "declared" ? "Send again" : "Send to the insurer"}
+            </Button>)}
+          {!paper && <Button {...small} onClick={record}>Record a certificate</Button>}
+          {paper && cover?.booking_id && <Button {...small} onClick={download}>Download the certificate</Button>}
+        </div>
       </CardContent>
     </Card>
   );

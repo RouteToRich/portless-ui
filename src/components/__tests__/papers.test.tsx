@@ -9,7 +9,7 @@ const { api, toast } = vi.hoisted(() => ({
 vi.mock("@/api/client", async (orig) => ({ ...(await orig<object>()), api }));
 vi.mock("sonner", () => ({ toast }));
 
-import { BillOfLadingCard, DgftListCard, ExportCertificatesCard, IndiaListsCard } from "@/components/deal/ComplianceCards";
+import { BillOfLadingCard, CargoInsuranceCard, DgftListCard, ExportCertificatesCard, IndiaListsCard } from "@/components/deal/ComplianceCards";
 import { ReasonDialogHost } from "@/components/ReasonDialog";
 
 const show = (el: ReactElement) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -62,6 +62,53 @@ describe("bill of lading", () => {
     show(<BillOfLadingCard dealId="D-1" />);
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
     expect(screen.queryByTestId("bill-of-lading")).toBeNull();
+  });
+});
+
+describe("cargo insurance", () => {
+  const open = { arrangement: { needed: true, channel: "redkik", not_ready: null, todo: "The cover was not bought: too dear.", sum_insured_usd: 110000 },
+    cover: { channel: "redkik", status: "waiting", can_accept: true, premium_usd: 900, problem: "too dear" } };
+
+  it("buys above the allowed price only after a second look", async () => {
+    api.get.mockResolvedValue({ data: open });
+    api.post.mockResolvedValue({ data: { status: "insured" } });
+    show(<CargoInsuranceCard dealId="D-1" />);
+    fireEvent.click(await screen.findByText(/^Buy for/));
+    expect((await screen.findByTestId("reason-dialog")).textContent).toContain("too dear");
+    expect(api.post).not.toHaveBeenCalled();
+    confirm();
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/deals/D-1/insurance/arrange", { max_premium_usd: 900 }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Insured"));
+  });
+
+  it("offers no purchase the insurer refused, and records a certificate by hand", async () => {
+    api.get.mockResolvedValue({ data: { ...open, cover: { ...open.cover, can_accept: false } } });
+    api.post.mockResolvedValue({ data: {} });
+    show(<CargoInsuranceCard dealId="D-1" />);
+    fireEvent.click(await screen.findByText("Record a certificate"));
+    expect(screen.queryByText(/^Buy for/)).toBeNull();
+    await screen.findByTestId("reason-dialog");
+    type(/Certificate number/, "MC-1"); type(/What it cost/, "120"); confirm();
+    await waitFor(() => expect(api.post).toHaveBeenCalledWith("/deals/D-1/insurance/declaration",
+      { certificate_no: "MC-1", insurer: undefined, sum_insured_usd: 110000, premium_usd: 120 }));
+  });
+
+  it("says what is missing before it can go by itself, and shows the finished cover", async () => {
+    api.get.mockResolvedValue({ data: { arrangement: { ...open.arrangement, channel: "email", todo: null, not_ready: "set INSURER_DECLARATION_EMAIL" } } });
+    show(<CargoInsuranceCard dealId="D-1" />);
+    expect((await screen.findByTestId("cargo-insurance")).textContent).toContain("To let this happen by itself: set INSURER_DECLARATION_EMAIL.");
+    expect(screen.queryByText("Send to the insurer")).toBeNull();
+    cleanup();
+    api.get.mockResolvedValue({ data: { ...open, cover: { ...open.cover, booking_id: "b" },
+      declaration: { certificate_no: "RK-1", insurer: "Redkik", sum_insured_usd: 110000, premium_usd: 335 } } });
+    show(<CargoInsuranceCard dealId="D-1" />);
+    expect((await screen.findByTestId("cargo-insurance")).textContent).toContain("certificate RK-1 · Redkik");
+    expect(screen.getByText("Download the certificate")).toBeTruthy();
+    cleanup();
+    api.get.mockResolvedValue({ data: { arrangement: { ...open.arrangement, needed: false } } });
+    show(<CargoInsuranceCard dealId="D-1" />);
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(3));
+    expect(screen.queryByTestId("cargo-insurance")).toBeNull();
   });
 });
 
