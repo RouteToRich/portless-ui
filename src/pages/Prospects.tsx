@@ -23,6 +23,7 @@ import { AgreementsCard } from "@/components/deal/Agreements";
 import { BuyerRequestsCard } from "@/components/BuyerRequestsCard";
 import { StandingOrdersCard } from "@/components/deal/StandingOrders";
 import { PrearrangedTradeButton } from "@/components/deal/ComplianceCards";
+import { TradeWithListButton } from "@/components/deal/OrderLines";
 const BUYER_ORDER = ["selected", "interested", "followed_up", "contacted", "pending", "no_reply", "declined"] as const;
 const BUYER_LABEL: Record<string, string> = {
   selected: "said yes", interested: "said yes", followed_up: "followed up", contacted: "contacted",
@@ -379,6 +380,7 @@ export function Prospects() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
         <PrearrangedTradeButton />
+        <TradeWithListButton />
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
           <Input

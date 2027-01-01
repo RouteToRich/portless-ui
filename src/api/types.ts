@@ -1891,6 +1891,7 @@ export interface LoadingRecord {
   container_numbers: string[];
   seal_numbers: string[];
   loaded_quantity_mt?: number | null;
+  lines?: { line_no: number; loaded_mt: number }[];
   hs_code?: string | null;
   goods_description?: string | null;
   inspector_ref?: string | null;
@@ -1949,6 +1950,8 @@ export interface LoadingRecordRequest {
   container_numbers: string[];
   seal_numbers: string[];
   loaded_quantity_mt?: number | null;
+  /** Several products in one order: what was loaded of each. */
+  lines?: { line_no: number; loaded_mt: number }[];
   hs_code?: string | null;
   goods_description?: string | null;
   inspector_ref?: string | null;

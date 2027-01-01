@@ -4,7 +4,7 @@ import { Scale, RefreshCw, Container, ShieldAlert, ShieldCheck, Lock } from "luc
 import { cn, fmtDateTime } from "@/lib/utils";
 import { useComplianceActions, useDealCompliance } from "@/api/hooks";
 import { errorMessage } from "@/api/client";
-import { RelaysApi, useRelayRefresh } from "@/api/relays";
+import { RelaysApi, useOrderLines, useRelayRefresh } from "@/api/relays";
 import { askReason } from "@/components/ReasonDialog";
 import type { ComplianceCheck, ComplianceFinding, Deal } from "@/api/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -83,6 +83,8 @@ export function CompliancePanel({ deal }: { deal: Deal }) {
   const [photos, setPhotos] = useState("");
   const [surveyor, setSurveyor] = useState("");
   const [rejected, setRejected] = useState("");
+  const [each, setEach] = useState<Record<number, string>>({});
+  const products = useOrderLines(deal.deal_id).data?.lines ?? [];
   const refresh = useRelayRefresh(deal.deal_id);
 
   const holds = data?.holds ?? [];
@@ -106,6 +108,7 @@ export function CompliancePanel({ deal }: { deal: Deal }) {
       setSeals(loading.seal_numbers.join(", "));
       setQty(loading.loaded_quantity_mt != null ? String(loading.loaded_quantity_mt) : "");
       if (loading.hs_code) setHs(loading.hs_code);
+      setEach(Object.fromEntries((loading.lines ?? []).map((x) => [x.line_no, String(x.loaded_mt)])));
       setRef(loading.inspector_ref ?? "");
       setPhotos(loading.photos.join(" "));
       const surveys = loading.container_surveys ?? [];
@@ -140,6 +143,10 @@ export function CompliancePanel({ deal }: { deal: Deal }) {
       toast.error("Container and seal numbers are both required");
       return;
     }
+    if (products.some((p) => !(each[p.line_no] ?? "").trim() || !(Number(each[p.line_no]) >= 0))) {
+      toast.error("Enter the loaded tonnes of every product", { description: "0 for one that was not loaded." });
+      return;
+    }
     const bad = splitList(rejected).map((x) => x.toUpperCase());
     try {
       await recordLoading.mutateAsync({
@@ -149,7 +156,8 @@ export function CompliancePanel({ deal }: { deal: Deal }) {
           : [],
         container_numbers: c,
         seal_numbers: s,
-        loaded_quantity_mt: qty ? Number(qty) : null,
+        ...(products.length ? { lines: products.map((p) => ({ line_no: p.line_no, loaded_mt: Number(each[p.line_no]) })) }
+          : { loaded_quantity_mt: qty ? Number(qty) : null }),
         hs_code: hs.trim() || null,
         inspector_ref: ref.trim() || null,
         photos: splitList(photos),
@@ -241,10 +249,18 @@ export function CompliancePanel({ deal }: { deal: Deal }) {
               <Input id="loading-seal-number" value={seals} onChange={(e) => setSeals(e.target.value)} placeholder="SGS-778899" className="h-8 text-xs font-mono" />
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <Label htmlFor="loading-loaded-quantity" className="text-[11px]">Loaded quantity (MT)</Label>
-                <Input id="loading-loaded-quantity" value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" className="h-8 text-xs" />
-              </div>
+              {products.length ? products.map((p) => (
+                <div key={p.line_no} className="space-y-1">
+                  <Label htmlFor={`loaded-${p.line_no}`} className="text-[11px]">{p.product}: loaded MT (of {p.quantity_mt})</Label>
+                  <Input id={`loaded-${p.line_no}`} value={each[p.line_no] ?? ""} inputMode="decimal" className="h-8 text-xs"
+                    onChange={(e) => setEach({ ...each, [p.line_no]: e.target.value })} />
+                </div>
+              )) : (
+                <div className="space-y-1">
+                  <Label htmlFor="loading-loaded-quantity" className="text-[11px]">Loaded quantity (MT)</Label>
+                  <Input id="loading-loaded-quantity" value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" className="h-8 text-xs" />
+                </div>
+              )}
               <div className="space-y-1">
                 <Label htmlFor="loading-hs-code-on-the" className="text-[11px]">HS code on the report</Label>
                 <Input id="loading-hs-code-on-the" value={hs} onChange={(e) => setHs(e.target.value)} className="h-8 text-xs font-mono" />

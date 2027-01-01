@@ -16,6 +16,7 @@ import { FreightStatusChip } from "@/components/FreightStatusChip";
 import { showsEscrow } from "@/lib/escrow";
 import { openable } from "@/lib/openable";
 import { PrearrangedTradeButton } from "@/components/deal/ComplianceCards";
+import { TradeWithListButton } from "@/components/deal/OrderLines";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -323,6 +324,7 @@ export function DealBoard() {
           </div>
 
           <PrearrangedTradeButton />
+        <TradeWithListButton />
         </div>
       </div>
 

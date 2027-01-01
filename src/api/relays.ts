@@ -8,6 +8,20 @@ import type { ApprovalRecord } from "./types";
 
 export type QcProviderStatus = "REQUESTED" | "CONFIRMED" | "INSPECTED" | "REPORT_ISSUED" | "CANCELLED";
 
+/** Several products in one order (order_lines.py). */
+export interface OrderLineInput {
+  product: string; hs_code: string; quantity_mt: number; buyer_price: number; supplier_price: number;
+  quality?: string | null; packing?: string | null;
+}
+export interface OrderLineView extends OrderLineInput {
+  line_no: number; sell: number; buy: number; amount: number; cost: number; margin_usd: number; margin_pct: number;
+  loses_money: boolean; loaded_mt: number | null;
+}
+export interface OrderLinesView {
+  deal_id: string; lines: OrderLineView[]; can_edit: boolean; why_not: string | null; quantity_mt?: number;
+  total_sell?: number; total_buy?: number; average_sell?: number; average_buy?: number; costs_known?: boolean; invoiced?: boolean;
+}
+
 export interface CostSheetLine {
   key: string;
   label: string;
@@ -200,9 +214,14 @@ export const RelaysApi = {
   realisation: (dealId: string) =>
     api.get<{ shipping_bills: RealisationRow[] }>(`/deals/${dealId}/realisation`).then((r) => r.data),
   realisationOpen: () => api.get<RealisationRow[]>("/deals/realisation/open").then((r) => r.data),
+  orderLines: (dealId: string) => api.get<OrderLinesView>(`/deals/${dealId}/lines`).then((r) => r.data),
+  putOrderLines: (dealId: string, lines: OrderLineInput[]) => api.put<OrderLinesView>(`/deals/${dealId}/lines`, { lines }).then((r) => r.data),
+  readOrderList: (text: string) =>
+    api.post<{ lines: { product: string; hs_code: string; quantity_mt: number; price: number | null }[] }>("/deals/order-lines/read", { text }).then((r) => r.data),
   prearranged: (body: Record<string, unknown>) => api.post<{ deal_id: string }>("/deals/prearranged", body).then((r) => r.data),
 };
 
+export const useOrderLines = (dealId: string) => useQuery({ queryKey: ["order-lines", dealId], queryFn: () => RelaysApi.orderLines(dealId) });
 export const useCostSheet = (dealId: string) => useQuery({ queryKey: ["cost-sheet", dealId], queryFn: () => RelaysApi.costSheet(dealId) });
 export const useMarketCheck = (dealId: string) => useQuery({ queryKey: ["market-check", dealId], queryFn: () => RelaysApi.marketCheck(dealId) });
 export const usePacking = (dealId: string) => useQuery({ queryKey: ["packing", dealId], queryFn: () => RelaysApi.packing(dealId) });
@@ -226,7 +245,7 @@ export function useRelayRefresh(dealId: string) {
   const qc = useQueryClient();
   return () => {
     for (const key of ["deal", "supplier-commitment", "qc-records", "escrow-hold", "escrow-ledger", "approvals",
-      "packing", "cost-sheet", "deal-timeline", "deal-compliance", "dealmaker-documents", "shipment", "export-certificates", "bill-of-lading", "cargo-insurance", "realisation", "ship-space"]) {
+      "packing", "cost-sheet", "order-lines", "deal-timeline", "deal-compliance", "dealmaker-documents", "shipment", "export-certificates", "bill-of-lading", "cargo-insurance", "realisation", "ship-space"]) {
       qc.invalidateQueries({ queryKey: [key, dealId] });
     }
     qc.invalidateQueries({ queryKey: ["approvals"] });

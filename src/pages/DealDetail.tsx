@@ -69,6 +69,7 @@ import { HitlApprovalCard } from "@/components/HitlApprovalCard";
 import { OutreachPanel } from "@/components/deal/OutreachPanel";
 import { SupplierRfqPanel } from "@/components/deal/SupplierRfqPanel";
 import { CompositionPanel } from "@/components/deal/CompositionPanel";
+import { OrderLinesCard } from "@/components/deal/OrderLines";
 import { LimitsCard } from "@/components/deal/LimitsCard";
 import { PrivatePagesCard } from "@/components/deal/PrivatePagesCard";
 import { AgreementButton, AgreementsCard } from "@/components/deal/Agreements";
@@ -1020,6 +1021,7 @@ function OverviewTab({ dealId }: { dealId: string }) {
 
       <ProfitBreakdown dealId={dealId} />
 
+      {user?.is_portless && <OrderLinesCard deal={deal} />}
       {user?.is_portless && <LimitsCard deal={deal} />}
       {user?.is_portless && <PrivatePagesCard dealId={dealId} />}
 
